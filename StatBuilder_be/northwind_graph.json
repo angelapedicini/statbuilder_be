@@ -1,0 +1,236 @@
+{
+  "nodes": [
+    {
+      "table": "categories",
+      "primary_key": [
+        "category_id"
+      ]
+    },
+    {
+      "table": "customer_customer_demo",
+      "primary_key": [
+        "customer_id",
+        "customer_type_id"
+      ]
+    },
+    {
+      "table": "customer_demographics",
+      "primary_key": [
+        "customer_type_id"
+      ]
+    },
+    {
+      "table": "customers",
+      "primary_key": [
+        "customer_id"
+      ]
+    },
+    {
+      "table": "employees",
+      "primary_key": [
+        "employee_id"
+      ]
+    },
+    {
+      "table": "employee_territories",
+      "primary_key": [
+        "employee_id",
+        "territory_id"
+      ]
+    },
+    {
+      "table": "order_details",
+      "primary_key": [
+        "order_id",
+        "product_id"
+      ]
+    },
+    {
+      "table": "orders",
+      "primary_key": [
+        "order_id"
+      ]
+    },
+    {
+      "table": "products",
+      "primary_key": [
+        "product_id"
+      ]
+    },
+    {
+      "table": "region",
+      "primary_key": [
+        "region_id"
+      ]
+    },
+    {
+      "table": "shippers",
+      "primary_key": [
+        "shipper_id"
+      ]
+    },
+    {
+      "table": "suppliers",
+      "primary_key": [
+        "supplier_id"
+      ]
+    },
+    {
+      "table": "territories",
+      "primary_key": [
+        "territory_id"
+      ]
+    },
+    {
+      "table": "us_states",
+      "primary_key": [
+        "state_id"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "constraint": "fk_customer_customer_demo_customer_demographics",
+      "from": {
+        "table": "customer_customer_demo",
+        "column": "customer_type_id"
+      },
+      "to": {
+        "table": "customer_demographics",
+        "column": "customer_type_id"
+      }
+    },
+    {
+      "constraint": "fk_customer_customer_demo_customers",
+      "from": {
+        "table": "customer_customer_demo",
+        "column": "customer_id"
+      },
+      "to": {
+        "table": "customers",
+        "column": "customer_id"
+      }
+    },
+    {
+      "constraint": "fk_employees_employees",
+      "from": {
+        "table": "employees",
+        "column": "reports_to"
+      },
+      "to": {
+        "table": "employees",
+        "column": "employee_id"
+      }
+    },
+    {
+      "constraint": "fk_employee_territories_territories",
+      "from": {
+        "table": "employee_territories",
+        "column": "territory_id"
+      },
+      "to": {
+        "table": "territories",
+        "column": "territory_id"
+      }
+    },
+    {
+      "constraint": "fk_employee_territories_employees",
+      "from": {
+        "table": "employee_territories",
+        "column": "employee_id"
+      },
+      "to": {
+        "table": "employees",
+        "column": "employee_id"
+      }
+    },
+    {
+      "constraint": "fk_order_details_products",
+      "from": {
+        "table": "order_details",
+        "column": "product_id"
+      },
+      "to": {
+        "table": "products",
+        "column": "product_id"
+      }
+    },
+    {
+      "constraint": "fk_order_details_orders",
+      "from": {
+        "table": "order_details",
+        "column": "order_id"
+      },
+      "to": {
+        "table": "orders",
+        "column": "order_id"
+      }
+    },
+    {
+      "constraint": "fk_orders_customers",
+      "from": {
+        "table": "orders",
+        "column": "customer_id"
+      },
+      "to": {
+        "table": "customers",
+        "column": "customer_id"
+      }
+    },
+    {
+      "constraint": "fk_orders_employees",
+      "from": {
+        "table": "orders",
+        "column": "employee_id"
+      },
+      "to": {
+        "table": "employees",
+        "column": "employee_id"
+      }
+    },
+    {
+      "constraint": "fk_orders_shippers",
+      "from": {
+        "table": "orders",
+        "column": "ship_via"
+      },
+      "to": {
+        "table": "shippers",
+        "column": "shipper_id"
+      }
+    },
+    {
+      "constraint": "fk_products_categories",
+      "from": {
+        "table": "products",
+        "column": "category_id"
+      },
+      "to": {
+        "table": "categories",
+        "column": "category_id"
+      }
+    },
+    {
+      "constraint": "fk_products_suppliers",
+      "from": {
+        "table": "products",
+        "column": "supplier_id"
+      },
+      "to": {
+        "table": "suppliers",
+        "column": "supplier_id"
+      }
+    },
+    {
+      "constraint": "fk_territories_region",
+      "from": {
+        "table": "territories",
+        "column": "region_id"
+      },
+      "to": {
+        "table": "region",
+        "column": "region_id"
+      }
+    }
+  ]
+}

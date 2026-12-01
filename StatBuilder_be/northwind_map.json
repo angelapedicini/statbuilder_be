@@ -1,0 +1,1565 @@
+{
+  "_meta": {
+    "source": "northwind.sql",
+    "language": "it",
+    "generated_note": "label = nome tabella/colonna per la UI; relations.belongs_to = FK uscenti (N:1); relations.has_many = FK entranti (1:N); relations.many_to_many via tabella ponte | columns.name = colonna PostgreSQL; columns.property = nome logico camelCase usato da Groq e dal mapper; columns.label = testo per la UI | tables.<nome_db>.property = nome logico camelCase della tabella (usato dall'LLM e dal traduttore al posto del nome DB) | operations = calcoli, aggregazioni e filtri disponibili: name = nome logico usato dall'LLM, op = nome tecnico accettato dalla pipeline, label = testo per la UI."
+  },
+  "tables": {
+    "categories": {
+      "label": "Categorie",
+      "property": "categories",
+      "label_singular": "Categoria",
+      "is_junction": false,
+      "primary_key": [
+        "category_id"
+      ],
+      "columns": [
+        {
+          "name": "category_id",
+          "property": "categoryId",
+          "label": "ID categoria",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "category_name",
+          "property": "categoryName",
+          "label": "Nome categoria",
+          "type": "character varying(15)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "label": "Descrizione",
+          "type": "text",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "picture",
+          "property": "picture",
+          "label": "Immagine",
+          "type": "bytea",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_products_categories",
+            "label": "Prodotti",
+            "table": "products",
+            "column": "category_id",
+            "table_label": "Prodotti",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": []
+      }
+    },
+    "customer_customer_demo": {
+      "label": "Clienti – Tipologie",
+      "property": "customerCustomerDemo",
+      "label_singular": "Cliente – Tipologia",
+      "is_junction": true,
+      "primary_key": [
+        "customer_id",
+        "customer_type_id"
+      ],
+      "columns": [
+        {
+          "name": "customer_id",
+          "property": "customerId",
+          "label": "ID cliente",
+          "type": "character varying(5)",
+          "nullable": false,
+          "primary_key": true,
+          "references": "customers.customer_id"
+        },
+        {
+          "name": "customer_type_id",
+          "property": "customerTypeId",
+          "label": "ID tipologia cliente",
+          "type": "character varying(5)",
+          "nullable": false,
+          "primary_key": true,
+          "references": "customer_demographics.customer_type_id"
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_customer_customer_demo_customer_demographics",
+            "label": "Tipologia cliente",
+            "column": "customer_type_id",
+            "ref_table": "customer_demographics",
+            "ref_column": "customer_type_id",
+            "ref_table_label": "Tipologia cliente",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_customer_customer_demo_customers",
+            "label": "Cliente",
+            "column": "customer_id",
+            "ref_table": "customers",
+            "ref_column": "customer_id",
+            "ref_table_label": "Cliente",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [],
+        "many_to_many": []
+      }
+    },
+    "customer_demographics": {
+      "label": "Tipologie cliente",
+      "property": "customerDemographics",
+      "label_singular": "Tipologia cliente",
+      "is_junction": false,
+      "primary_key": [
+        "customer_type_id"
+      ],
+      "columns": [
+        {
+          "name": "customer_type_id",
+          "property": "customerTypeId",
+          "label": "ID tipologia cliente",
+          "type": "character varying(5)",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "customer_desc",
+          "property": "customerDesc",
+          "label": "Descrizione tipologia",
+          "type": "text",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_customer_customer_demo_customer_demographics",
+            "label": "Assegnazioni clienti",
+            "table": "customer_customer_demo",
+            "column": "customer_type_id",
+            "table_label": "Clienti – Tipologie",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "customer_customer_demo",
+            "with": "customers",
+            "with_label": "Clienti",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "customers": {
+      "label": "Clienti",
+      "property": "customers",
+      "label_singular": "Cliente",
+      "is_junction": false,
+      "primary_key": [
+        "customer_id"
+      ],
+      "columns": [
+        {
+          "name": "customer_id",
+          "property": "customerId",
+          "label": "ID cliente",
+          "type": "character varying(5)",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "company_name",
+          "property": "companyName",
+          "label": "Ragione sociale",
+          "type": "character varying(40)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "contact_name",
+          "property": "contactName",
+          "label": "Nome referente",
+          "type": "character varying(30)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "contact_title",
+          "property": "contactTitle",
+          "label": "Ruolo referente",
+          "type": "character varying(30)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "address",
+          "property": "address",
+          "label": "Indirizzo",
+          "type": "character varying(60)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "city",
+          "property": "city",
+          "label": "Città",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "region",
+          "property": "region",
+          "label": "Regione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "postal_code",
+          "property": "postalCode",
+          "label": "CAP",
+          "type": "character varying(10)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "country",
+          "property": "country",
+          "label": "Paese",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "phone",
+          "property": "phone",
+          "label": "Telefono",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "fax",
+          "property": "fax",
+          "label": "Fax",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_orders_customers",
+            "label": "Ordini",
+            "table": "orders",
+            "column": "customer_id",
+            "table_label": "Ordini",
+            "type": "1:N"
+          },
+          {
+            "name": "fk_customer_customer_demo_customers",
+            "label": "Assegnazioni tipologie",
+            "table": "customer_customer_demo",
+            "column": "customer_id",
+            "table_label": "Clienti – Tipologie",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "customer_customer_demo",
+            "with": "customer_demographics",
+            "with_label": "Tipologie cliente",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "employees": {
+      "label": "Dipendenti",
+      "property": "employees",
+      "label_singular": "Dipendente",
+      "is_junction": false,
+      "primary_key": [
+        "employee_id"
+      ],
+      "columns": [
+        {
+          "name": "employee_id",
+          "property": "employeeId",
+          "label": "ID dipendente",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "last_name",
+          "property": "lastName",
+          "label": "Cognome",
+          "type": "character varying(20)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "first_name",
+          "property": "firstName",
+          "label": "Nome",
+          "type": "character varying(10)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "title",
+          "property": "title",
+          "label": "Qualifica",
+          "type": "character varying(30)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "title_of_courtesy",
+          "property": "titleOfCourtesy",
+          "label": "Titolo di cortesia",
+          "type": "character varying(25)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "birth_date",
+          "property": "birthDate",
+          "label": "Data di nascita",
+          "type": "date",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "hire_date",
+          "property": "hireDate",
+          "label": "Data di assunzione",
+          "type": "date",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "address",
+          "property": "address",
+          "label": "Indirizzo",
+          "type": "character varying(60)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "city",
+          "property": "city",
+          "label": "Città",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "region",
+          "property": "region",
+          "label": "Regione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "postal_code",
+          "property": "postalCode",
+          "label": "CAP",
+          "type": "character varying(10)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "country",
+          "property": "country",
+          "label": "Paese",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "home_phone",
+          "property": "homePhone",
+          "label": "Telefono personale",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "extension",
+          "property": "extension",
+          "label": "Interno",
+          "type": "character varying(4)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "photo",
+          "property": "photo",
+          "label": "Foto",
+          "type": "bytea",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "notes",
+          "property": "notes",
+          "label": "Note",
+          "type": "text",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "reports_to",
+          "property": "reportsTo",
+          "label": "Risponde a",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false,
+          "references": "employees.employee_id"
+        },
+        {
+          "name": "photo_path",
+          "property": "photoPath",
+          "label": "Percorso foto",
+          "type": "character varying(255)",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_employees_employees",
+            "label": "Responsabile",
+            "column": "reports_to",
+            "ref_table": "employees",
+            "ref_column": "employee_id",
+            "ref_table_label": "Dipendente",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [
+          {
+            "name": "fk_orders_employees",
+            "label": "Ordini gestiti",
+            "table": "orders",
+            "column": "employee_id",
+            "table_label": "Ordini",
+            "type": "1:N"
+          },
+          {
+            "name": "fk_employee_territories_employees",
+            "label": "Assegnazioni territori",
+            "table": "employee_territories",
+            "column": "employee_id",
+            "table_label": "Dipendenti – Territori",
+            "type": "1:N"
+          },
+          {
+            "name": "fk_employees_employees",
+            "label": "Subordinati",
+            "table": "employees",
+            "column": "reports_to",
+            "table_label": "Dipendenti",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "employee_territories",
+            "with": "territories",
+            "with_label": "Territori",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "employee_territories": {
+      "label": "Dipendenti – Territori",
+      "property": "employeeTerritories",
+      "label_singular": "Dipendente – Territorio",
+      "is_junction": true,
+      "primary_key": [
+        "employee_id",
+        "territory_id"
+      ],
+      "columns": [
+        {
+          "name": "employee_id",
+          "property": "employeeId",
+          "label": "ID dipendente",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true,
+          "references": "employees.employee_id"
+        },
+        {
+          "name": "territory_id",
+          "property": "territoryId",
+          "label": "ID territorio",
+          "type": "character varying(20)",
+          "nullable": false,
+          "primary_key": true,
+          "references": "territories.territory_id"
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_employee_territories_territories",
+            "label": "Territorio",
+            "column": "territory_id",
+            "ref_table": "territories",
+            "ref_column": "territory_id",
+            "ref_table_label": "Territorio",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_employee_territories_employees",
+            "label": "Dipendente",
+            "column": "employee_id",
+            "ref_table": "employees",
+            "ref_column": "employee_id",
+            "ref_table_label": "Dipendente",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [],
+        "many_to_many": []
+      }
+    },
+    "order_details": {
+      "label": "Dettagli ordine",
+      "property": "orderDetails",
+      "label_singular": "Dettaglio ordine",
+      "is_junction": true,
+      "primary_key": [
+        "order_id",
+        "product_id"
+      ],
+      "columns": [
+        {
+          "name": "order_id",
+          "property": "orderId",
+          "label": "ID ordine",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true,
+          "references": "orders.order_id"
+        },
+        {
+          "name": "product_id",
+          "property": "productId",
+          "label": "ID prodotto",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true,
+          "references": "products.product_id"
+        },
+        {
+          "name": "unit_price",
+          "property": "unitPrice",
+          "label": "Prezzo unitario",
+          "type": "real",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "quantity",
+          "property": "quantity",
+          "label": "Quantità",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "discount",
+          "property": "discount",
+          "label": "Sconto",
+          "type": "real",
+          "nullable": false,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_order_details_products",
+            "label": "Prodotto",
+            "column": "product_id",
+            "ref_table": "products",
+            "ref_column": "product_id",
+            "ref_table_label": "Prodotto",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_order_details_orders",
+            "label": "Ordine",
+            "column": "order_id",
+            "ref_table": "orders",
+            "ref_column": "order_id",
+            "ref_table_label": "Ordine",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [],
+        "many_to_many": []
+      }
+    },
+    "orders": {
+      "label": "Ordini",
+      "property": "orders",
+      "label_singular": "Ordine",
+      "is_junction": false,
+      "primary_key": [
+        "order_id"
+      ],
+      "columns": [
+        {
+          "name": "order_id",
+          "property": "orderId",
+          "label": "ID ordine",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "customer_id",
+          "property": "customerId",
+          "label": "ID cliente",
+          "type": "character varying(5)",
+          "nullable": true,
+          "primary_key": false,
+          "references": "customers.customer_id"
+        },
+        {
+          "name": "employee_id",
+          "property": "employeeId",
+          "label": "ID dipendente",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false,
+          "references": "employees.employee_id"
+        },
+        {
+          "name": "order_date",
+          "property": "orderDate",
+          "label": "Data ordine",
+          "type": "date",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "required_date",
+          "property": "requiredDate",
+          "label": "Data richiesta consegna",
+          "type": "date",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "shipped_date",
+          "property": "shippedDate",
+          "label": "Data spedizione",
+          "type": "date",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_via",
+          "property": "shipVia",
+          "label": "Spedizioniere",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false,
+          "references": "shippers.shipper_id"
+        },
+        {
+          "name": "freight",
+          "property": "freight",
+          "label": "Spese di spedizione",
+          "type": "real",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_name",
+          "property": "shipName",
+          "label": "Destinatario",
+          "type": "character varying(40)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_address",
+          "property": "shipAddress",
+          "label": "Indirizzo di spedizione",
+          "type": "character varying(60)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_city",
+          "property": "shipCity",
+          "label": "Città di spedizione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_region",
+          "property": "shipRegion",
+          "label": "Regione di spedizione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_postal_code",
+          "property": "shipPostalCode",
+          "label": "CAP di spedizione",
+          "type": "character varying(10)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "ship_country",
+          "property": "shipCountry",
+          "label": "Paese di spedizione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_orders_customers",
+            "label": "Cliente",
+            "column": "customer_id",
+            "ref_table": "customers",
+            "ref_column": "customer_id",
+            "ref_table_label": "Cliente",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_orders_employees",
+            "label": "Dipendente",
+            "column": "employee_id",
+            "ref_table": "employees",
+            "ref_column": "employee_id",
+            "ref_table_label": "Dipendente",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_orders_shippers",
+            "label": "Spedizioniere",
+            "column": "ship_via",
+            "ref_table": "shippers",
+            "ref_column": "shipper_id",
+            "ref_table_label": "Spedizioniere",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [
+          {
+            "name": "fk_order_details_orders",
+            "label": "Righe",
+            "table": "order_details",
+            "column": "order_id",
+            "table_label": "Dettagli ordine",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "order_details",
+            "with": "products",
+            "with_label": "Prodotti",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "products": {
+      "label": "Prodotti",
+      "property": "products",
+      "label_singular": "Prodotto",
+      "is_junction": false,
+      "primary_key": [
+        "product_id"
+      ],
+      "columns": [
+        {
+          "name": "product_id",
+          "property": "productId",
+          "label": "ID prodotto",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "product_name",
+          "property": "productName",
+          "label": "Nome prodotto",
+          "type": "character varying(40)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "supplier_id",
+          "property": "supplierId",
+          "label": "ID fornitore",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false,
+          "references": "suppliers.supplier_id"
+        },
+        {
+          "name": "category_id",
+          "property": "categoryId",
+          "label": "ID categoria",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false,
+          "references": "categories.category_id"
+        },
+        {
+          "name": "quantity_per_unit",
+          "property": "quantityPerUnit",
+          "label": "Quantità per unità",
+          "type": "character varying(20)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "unit_price",
+          "property": "unitPrice",
+          "label": "Prezzo unitario",
+          "type": "real",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "units_in_stock",
+          "property": "unitsInStock",
+          "label": "Unità in magazzino",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "units_on_order",
+          "property": "unitsOnOrder",
+          "label": "Unità in ordine",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "reorder_level",
+          "property": "reorderLevel",
+          "label": "Soglia di riordino",
+          "type": "smallint",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "discontinued",
+          "property": "discontinued",
+          "label": "Fuori produzione",
+          "type": "integer",
+          "nullable": false,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_products_categories",
+            "label": "Categoria",
+            "column": "category_id",
+            "ref_table": "categories",
+            "ref_column": "category_id",
+            "ref_table_label": "Categoria",
+            "type": "N:1"
+          },
+          {
+            "name": "fk_products_suppliers",
+            "label": "Fornitore",
+            "column": "supplier_id",
+            "ref_table": "suppliers",
+            "ref_column": "supplier_id",
+            "ref_table_label": "Fornitore",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [
+          {
+            "name": "fk_order_details_products",
+            "label": "Righe ordine",
+            "table": "order_details",
+            "column": "product_id",
+            "table_label": "Dettagli ordine",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "order_details",
+            "with": "orders",
+            "with_label": "Ordini",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "region": {
+      "label": "Regioni",
+      "property": "region",
+      "label_singular": "Regione",
+      "is_junction": false,
+      "primary_key": [
+        "region_id"
+      ],
+      "columns": [
+        {
+          "name": "region_id",
+          "property": "regionId",
+          "label": "ID regione",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "region_description",
+          "property": "regionDescription",
+          "label": "Descrizione regione",
+          "type": "character varying(60)",
+          "nullable": false,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_territories_region",
+            "label": "Territori",
+            "table": "territories",
+            "column": "region_id",
+            "table_label": "Territori",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": []
+      }
+    },
+    "shippers": {
+      "label": "Spedizionieri",
+      "property": "shippers",
+      "label_singular": "Spedizioniere",
+      "is_junction": false,
+      "primary_key": [
+        "shipper_id"
+      ],
+      "columns": [
+        {
+          "name": "shipper_id",
+          "property": "shipperId",
+          "label": "ID spedizioniere",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "company_name",
+          "property": "companyName",
+          "label": "Nome spedizioniere",
+          "type": "character varying(40)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "phone",
+          "property": "phone",
+          "label": "Telefono",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_orders_shippers",
+            "label": "Ordini spediti",
+            "table": "orders",
+            "column": "ship_via",
+            "table_label": "Ordini",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": []
+      }
+    },
+    "suppliers": {
+      "label": "Fornitori",
+      "property": "suppliers",
+      "label_singular": "Fornitore",
+      "is_junction": false,
+      "primary_key": [
+        "supplier_id"
+      ],
+      "columns": [
+        {
+          "name": "supplier_id",
+          "property": "supplierId",
+          "label": "ID fornitore",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "company_name",
+          "property": "companyName",
+          "label": "Ragione sociale fornitore",
+          "type": "character varying(40)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "contact_name",
+          "property": "contactName",
+          "label": "Nome referente",
+          "type": "character varying(30)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "contact_title",
+          "property": "contactTitle",
+          "label": "Ruolo referente",
+          "type": "character varying(30)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "address",
+          "property": "address",
+          "label": "Indirizzo",
+          "type": "character varying(60)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "city",
+          "property": "city",
+          "label": "Città",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "region",
+          "property": "region",
+          "label": "Regione",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "postal_code",
+          "property": "postalCode",
+          "label": "CAP",
+          "type": "character varying(10)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "country",
+          "property": "country",
+          "label": "Paese",
+          "type": "character varying(15)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "phone",
+          "property": "phone",
+          "label": "Telefono",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "fax",
+          "property": "fax",
+          "label": "Fax",
+          "type": "character varying(24)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "homepage",
+          "property": "homepage",
+          "label": "Sito web",
+          "type": "text",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [
+          {
+            "name": "fk_products_suppliers",
+            "label": "Prodotti forniti",
+            "table": "products",
+            "column": "supplier_id",
+            "table_label": "Prodotti",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": []
+      }
+    },
+    "territories": {
+      "label": "Territori",
+      "property": "territories",
+      "label_singular": "Territorio",
+      "is_junction": false,
+      "primary_key": [
+        "territory_id"
+      ],
+      "columns": [
+        {
+          "name": "territory_id",
+          "property": "territoryId",
+          "label": "ID territorio",
+          "type": "character varying(20)",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "territory_description",
+          "property": "territoryDescription",
+          "label": "Descrizione territorio",
+          "type": "character varying(60)",
+          "nullable": false,
+          "primary_key": false
+        },
+        {
+          "name": "region_id",
+          "property": "regionId",
+          "label": "ID regione",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": false,
+          "references": "region.region_id"
+        }
+      ],
+      "relations": {
+        "belongs_to": [
+          {
+            "name": "fk_territories_region",
+            "label": "Regione",
+            "column": "region_id",
+            "ref_table": "region",
+            "ref_column": "region_id",
+            "ref_table_label": "Regione",
+            "type": "N:1"
+          }
+        ],
+        "has_many": [
+          {
+            "name": "fk_employee_territories_territories",
+            "label": "Assegnazioni dipendenti",
+            "table": "employee_territories",
+            "column": "territory_id",
+            "table_label": "Dipendenti – Territori",
+            "type": "1:N"
+          }
+        ],
+        "many_to_many": [
+          {
+            "via": "employee_territories",
+            "with": "employees",
+            "with_label": "Dipendenti",
+            "type": "N:M"
+          }
+        ]
+      }
+    },
+    "us_states": {
+      "label": "Stati USA",
+      "property": "usStates",
+      "label_singular": "Stato USA",
+      "is_junction": false,
+      "primary_key": [
+        "state_id"
+      ],
+      "columns": [
+        {
+          "name": "state_id",
+          "property": "stateId",
+          "label": "ID stato",
+          "type": "smallint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "state_name",
+          "property": "stateName",
+          "label": "Nome stato",
+          "type": "character varying(100)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "state_abbr",
+          "property": "stateAbbr",
+          "label": "Sigla stato",
+          "type": "character varying(2)",
+          "nullable": true,
+          "primary_key": false
+        },
+        {
+          "name": "state_region",
+          "property": "stateRegion",
+          "label": "Area geografica",
+          "type": "character varying(50)",
+          "nullable": true,
+          "primary_key": false
+        }
+      ],
+      "relations": {
+        "belongs_to": [],
+        "has_many": [],
+        "many_to_many": []
+      }
+    }
+  },
+  "type_categories": {
+    "_note": "La pipeline raggruppa i tipi PostgreSQL in 4 categorie. 'applies_to' nelle operazioni usa questi nomi. Qualsiasi tipo non elencato (es. bytea) conta come text.",
+    "number": [
+      "smallint",
+      "integer",
+      "bigint",
+      "numeric",
+      "decimal",
+      "real",
+      "double precision"
+    ],
+    "date": [
+      "date",
+      "timestamp without time zone",
+      "timestamp with time zone"
+    ],
+    "bool": [
+      "boolean"
+    ],
+    "text": [
+      "character varying",
+      "text"
+    ]
+  },
+  "operations": {
+    "_note": "name = nome logico che scrive l'LLM; op = nome tecnico accettato dalla pipeline; label = testo per la UI. Gli alias dei calcoli li sceglie l'LLM: solo minuscole, numeri e underscore (es. fatturato_totale).",
+    "calculations": {
+      "_note": "Calcoli riga per riga (calcs e postCalcs). Gli argomenti sono colonne (tabella.colonna), alias di calcoli precedenti, oppure numeri scritti come stringa (es. \"1\").",
+      "items": [
+        {
+          "name": "addiziona",
+          "op": "add",
+          "label": "Addizione",
+          "description": "Somma due o più valori numerici della stessa riga.",
+          "args": "2 o più",
+          "applies_to": [ "number" ],
+          "result_type": "number",
+          "example": "[\"orderDetails.unitPrice\", \"orders.freight\"]"
+        },
+        {
+          "name": "sottrai",
+          "op": "sub",
+          "label": "Sottrazione",
+          "description": "Sottrae il secondo valore dal primo.",
+          "args": "esattamente 2",
+          "applies_to": [ "number" ],
+          "result_type": "number",
+          "example": "[\"1\", \"orderDetails.discount\"]"
+        },
+        {
+          "name": "moltiplica",
+          "op": "multiply",
+          "label": "Moltiplicazione",
+          "description": "Moltiplica due o più valori numerici della stessa riga.",
+          "args": "2 o più",
+          "applies_to": [ "number" ],
+          "result_type": "number",
+          "example": "[\"orderDetails.unitPrice\", \"orderDetails.quantity\"]"
+        },
+        {
+          "name": "dividi",
+          "op": "divide",
+          "label": "Divisione",
+          "description": "Divide il primo valore per il secondo. Se il divisore è zero il risultato è vuoto.",
+          "args": "esattamente 2",
+          "applies_to": [ "number" ],
+          "result_type": "number",
+          "example": "[\"fatturato\", \"numero_ordini\"]"
+        },
+        {
+          "name": "arrotonda",
+          "op": "round",
+          "label": "Arrotondamento",
+          "description": "Arrotonda un valore numerico. Il secondo argomento (opzionale) è il numero di decimali, da 0 a 6; se manca sono 2.",
+          "args": "1 o 2",
+          "applies_to": [ "number" ],
+          "result_type": "number",
+          "example": "[\"media_ordine\", \"2\"]"
+        }
+      ]
+    },
+    "date_parts": {
+      "_note": "Estraggono una parte da una colonna data (1 solo argomento). Si usano nei calcs come i calcoli normali.",
+      "items": [
+        {
+          "name": "anno",
+          "op": "year",
+          "label": "Anno",
+          "description": "Anno della data (es. 1997).",
+          "args": "esattamente 1",
+          "applies_to": [ "date" ],
+          "result_type": "number",
+          "example": "[\"orders.orderDate\"]"
+        },
+        {
+          "name": "mese",
+          "op": "month",
+          "label": "Mese",
+          "description": "Numero del mese (1-12), senza l'anno.",
+          "args": "esattamente 1",
+          "applies_to": [ "date" ],
+          "result_type": "number",
+          "example": "[\"orders.orderDate\"]"
+        },
+        {
+          "name": "trimestre",
+          "op": "quarter",
+          "label": "Trimestre",
+          "description": "Numero del trimestre (1-4), senza l'anno.",
+          "args": "esattamente 1",
+          "applies_to": [ "date" ],
+          "result_type": "number",
+          "example": "[\"orders.orderDate\"]"
+        },
+        {
+          "name": "giorno",
+          "op": "day",
+          "label": "Giorno",
+          "description": "Giorno del mese (1-31).",
+          "args": "esattamente 1",
+          "applies_to": [ "date" ],
+          "result_type": "number",
+          "example": "[\"orders.orderDate\"]"
+        },
+        {
+          "name": "annoMese",
+          "op": "year_month",
+          "label": "Anno-mese",
+          "description": "Anno e mese insieme come testo nel formato AAAA-MM (es. 1997-03). Utile per raggruppare per mese distinguendo gli anni.",
+          "args": "esattamente 1",
+          "applies_to": [ "date" ],
+          "result_type": "text",
+          "example": "[\"orders.orderDate\"]"
+        }
+      ]
+    },
+    "aggregations": {
+      "_note": "Si usano nel group (aggregations). La colonna può essere un campo reale o un alias di un calcolo. '*' è ammesso solo con 'conta'.",
+      "items": [
+        {
+          "name": "conta",
+          "op": "count",
+          "label": "Conteggio",
+          "description": "Conta le righe del gruppo. Con '*' conta tutte le righe, con una colonna conta quelle non vuote.",
+          "applies_to": [ "number", "text", "date", "bool" ],
+          "result_type": "number"
+        },
+        {
+          "name": "contaDistinti",
+          "op": "count_distinct",
+          "label": "Conteggio distinto",
+          "description": "Conta i valori diversi di una colonna (es. quanti ordini distinti).",
+          "applies_to": [ "number", "text", "date", "bool" ],
+          "result_type": "number"
+        },
+        {
+          "name": "somma",
+          "op": "sum",
+          "label": "Somma",
+          "description": "Somma dei valori numerici del gruppo.",
+          "applies_to": [ "number" ],
+          "result_type": "number"
+        },
+        {
+          "name": "media",
+          "op": "avg",
+          "label": "Media",
+          "description": "Media dei valori numerici del gruppo.",
+          "applies_to": [ "number" ],
+          "result_type": "number"
+        },
+        {
+          "name": "minimo",
+          "op": "min",
+          "label": "Minimo",
+          "description": "Valore minimo del gruppo. Il risultato ha lo stesso tipo della colonna.",
+          "applies_to": [ "number", "text", "date" ],
+          "result_type": "uguale alla colonna"
+        },
+        {
+          "name": "massimo",
+          "op": "max",
+          "label": "Massimo",
+          "description": "Valore massimo del gruppo. Il risultato ha lo stesso tipo della colonna.",
+          "applies_to": [ "number", "text", "date" ],
+          "result_type": "uguale alla colonna"
+        }
+      ]
+    },
+    "filters": {
+      "_note": "Si usano in filters (prima del group) e postFilters (dopo il group). Le condizioni sono sempre in AND. Le date si scrivono nel formato \"AAAA-MM-GG\".",
+      "items": [
+        {
+          "name": "uguale",
+          "op": "eq",
+          "label": "Uguale a",
+          "description": "Il valore della colonna è uguale a quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "diverso",
+          "op": "ne",
+          "label": "Diverso da",
+          "description": "Il valore della colonna è diverso da quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "maggiore",
+          "op": "gt",
+          "label": "Maggiore di",
+          "description": "Il valore della colonna è maggiore di quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date" ]
+        },
+        {
+          "name": "maggioreUguale",
+          "op": "gte",
+          "label": "Maggiore o uguale a",
+          "description": "Il valore della colonna è maggiore o uguale a quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date" ]
+        },
+        {
+          "name": "minore",
+          "op": "lt",
+          "label": "Minore di",
+          "description": "Il valore della colonna è minore di quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date" ]
+        },
+        {
+          "name": "minoreUguale",
+          "op": "lte",
+          "label": "Minore o uguale a",
+          "description": "Il valore della colonna è minore o uguale a quello indicato.",
+          "value": "un valore",
+          "applies_to": [ "number", "text", "date" ]
+        },
+        {
+          "name": "simile",
+          "op": "like",
+          "label": "Contiene / simile a",
+          "description": "Confronto su testo senza distinzione tra maiuscole e minuscole. Il carattere % è il jolly: \"%cheese%\" cerca 'cheese' ovunque nel testo, \"A%\" i valori che iniziano per A.",
+          "value": "un testo, con % come jolly",
+          "applies_to": [ "text" ]
+        },
+        {
+          "name": "inLista",
+          "op": "in",
+          "label": "Uno tra",
+          "description": "Il valore della colonna è uno di quelli dell'elenco (da 1 a 200 valori).",
+          "value": "un elenco di valori, es. [\"Italy\", \"France\"]",
+          "applies_to": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "tra",
+          "op": "between",
+          "label": "Compreso tra",
+          "description": "Il valore della colonna è compreso tra due estremi, inclusi entrambi.",
+          "value": "un elenco di esattamente 2 valori, es. [\"1997-01-01\", \"1997-12-31\"]",
+          "applies_to": [ "number", "text", "date" ]
+        },
+        {
+          "name": "vuoto",
+          "op": "is_null",
+          "label": "È vuoto",
+          "description": "La colonna non ha un valore. Non richiede 'value'.",
+          "value": "nessuno",
+          "applies_to": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "nonVuoto",
+          "op": "is_not_null",
+          "label": "Non è vuoto",
+          "description": "La colonna ha un valore. Non richiede 'value'.",
+          "value": "nessuno",
+          "applies_to": [ "number", "text", "date", "bool" ]
+        }
+      ]
+    },
+    "sorting": {
+      "_note": "Ordinamento del risultato finale (orderBy). I valori vuoti vanno sempre in fondo.",
+      "items": [
+        {
+          "name": "crescente",
+          "op": "asc",
+          "label": "Crescente",
+          "description": "Dal più piccolo al più grande (A-Z, dal più vecchio al più recente)."
+        },
+        {
+          "name": "decrescente",
+          "op": "desc",
+          "label": "Decrescente",
+          "description": "Dal più grande al più piccolo (Z-A, dal più recente al più vecchio)."
+        }
+      ]
+    }
+  }
+}

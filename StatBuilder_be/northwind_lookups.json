@@ -1,0 +1,19 @@
+{
+  "lookups": {
+    "customers.country": "cached",
+    "customers.city": "cached",
+    "customers.region": "cached",
+    "customers.contact_title": "cached",
+    "orders.ship_country": "cached",
+    "orders.ship_city": "cached",
+    "orders.ship_region": "cached",
+    "suppliers.country": "cached",
+    "employees.country": "cached",
+    "categories.category_name": "cached",
+    "shippers.company_name": "cached",
+    "products.product_name": "search",
+    "customers.company_name": "search",
+    "suppliers.company_name": "search"
+  }
+
+}

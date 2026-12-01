@@ -1,0 +1,666 @@
+{
+  "description": "Tabelle, campi e operazioni disponibili per costruire i report. Nelle richieste i campi si scrivono come tabella.campo usando i nomi logici (name). Le label sono solo per l'utente.",
+  "operations": {
+    "calculations": {
+      "note": "Calcoli riga per riga (calcs e postCalcs). Gli argomenti sono colonne (tabella.campo), alias di calcoli precedenti, oppure numeri scritti come stringa (es. \"1\"). L'alias lo scegli tu: solo minuscole, numeri e underscore (es. fatturato_totale).",
+      "items": [
+        {
+          "name": "addiziona",
+          "description": "Somma due o più valori numerici della stessa riga.",
+          "args": "2 o più",
+          "appliesTo": [ "number" ],
+          "resultType": "number",
+          "example": [ "orderDetails.unitPrice", "orders.freight" ]
+        },
+        {
+          "name": "sottrai",
+          "description": "Sottrae il secondo valore dal primo.",
+          "args": "esattamente 2",
+          "appliesTo": [ "number" ],
+          "resultType": "number",
+          "example": [ "1", "orderDetails.discount" ]
+        },
+        {
+          "name": "moltiplica",
+          "description": "Moltiplica due o più valori numerici della stessa riga.",
+          "args": "2 o più",
+          "appliesTo": [ "number" ],
+          "resultType": "number",
+          "example": [ "orderDetails.unitPrice", "orderDetails.quantity" ]
+        },
+        {
+          "name": "dividi",
+          "description": "Divide il primo valore per il secondo. Se il divisore è zero il risultato è vuoto.",
+          "args": "esattamente 2",
+          "appliesTo": [ "number" ],
+          "resultType": "number",
+          "example": [ "fatturato", "numero_ordini" ]
+        },
+        {
+          "name": "arrotonda",
+          "description": "Arrotonda un valore numerico. Il secondo argomento (opzionale) è il numero di decimali, da 0 a 6; se manca sono 2.",
+          "args": "1 o 2",
+          "appliesTo": [ "number" ],
+          "resultType": "number",
+          "example": [ "media_ordine", "2" ]
+        }
+      ]
+    },
+    "dateParts": {
+      "note": "Estraggono una parte da una colonna data (1 solo argomento). Si usano nei calcs come i calcoli normali.",
+      "items": [
+        {
+          "name": "anno",
+          "description": "Anno della data (es. 1997).",
+          "args": "esattamente 1",
+          "appliesTo": [ "date" ],
+          "resultType": "number",
+          "example": [ "orders.orderDate" ]
+        },
+        {
+          "name": "mese",
+          "description": "Numero del mese (1-12), senza l'anno.",
+          "args": "esattamente 1",
+          "appliesTo": [ "date" ],
+          "resultType": "number",
+          "example": [ "orders.orderDate" ]
+        },
+        {
+          "name": "trimestre",
+          "description": "Numero del trimestre (1-4), senza l'anno.",
+          "args": "esattamente 1",
+          "appliesTo": [ "date" ],
+          "resultType": "number",
+          "example": [ "orders.orderDate" ]
+        },
+        {
+          "name": "giorno",
+          "description": "Giorno del mese (1-31).",
+          "args": "esattamente 1",
+          "appliesTo": [ "date" ],
+          "resultType": "number",
+          "example": [ "orders.orderDate" ]
+        },
+        {
+          "name": "annoMese",
+          "description": "Anno e mese insieme come testo nel formato AAAA-MM (es. 1997-03). Utile per raggruppare per mese distinguendo gli anni.",
+          "args": "esattamente 1",
+          "appliesTo": [ "date" ],
+          "resultType": "text",
+          "example": [ "orders.orderDate" ]
+        }
+      ]
+    },
+    "aggregations": {
+      "note": "Si usano nel group (aggregations). La colonna può essere un campo reale o un alias di un calcolo. '*' è ammesso solo con conta.",
+      "items": [
+        {
+          "name": "conta",
+          "description": "Conta le righe del gruppo. Con '*' conta tutte le righe, con una colonna conta quelle non vuote.",
+          "appliesTo": [ "number", "text", "date", "bool" ],
+          "resultType": "number"
+        },
+        {
+          "name": "contaDistinti",
+          "description": "Conta i valori diversi di una colonna (es. quanti ordini distinti).",
+          "appliesTo": [ "number", "text", "date", "bool" ],
+          "resultType": "number"
+        },
+        {
+          "name": "somma",
+          "description": "Somma dei valori numerici del gruppo.",
+          "appliesTo": [ "number" ],
+          "resultType": "number"
+        },
+        {
+          "name": "media",
+          "description": "Media dei valori numerici del gruppo.",
+          "appliesTo": [ "number" ],
+          "resultType": "number"
+        },
+        {
+          "name": "minimo",
+          "description": "Valore minimo del gruppo. Il risultato ha lo stesso tipo della colonna.",
+          "appliesTo": [ "number", "text", "date" ],
+          "resultType": "uguale alla colonna"
+        },
+        {
+          "name": "massimo",
+          "description": "Valore massimo del gruppo. Il risultato ha lo stesso tipo della colonna.",
+          "appliesTo": [ "number", "text", "date" ],
+          "resultType": "uguale alla colonna"
+        }
+      ]
+    },
+    "filters": {
+      "note": "Si usano in filters (prima del group) e postFilters (dopo il group). Le condizioni sono sempre in AND. Le date si scrivono nel formato \"AAAA-MM-GG\".",
+      "items": [
+        {
+          "name": "uguale",
+          "description": "Il valore della colonna è uguale a quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "diverso",
+          "description": "Il valore della colonna è diverso da quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "maggiore",
+          "description": "Il valore della colonna è maggiore di quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date" ]
+        },
+        {
+          "name": "maggioreUguale",
+          "description": "Il valore della colonna è maggiore o uguale a quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date" ]
+        },
+        {
+          "name": "minore",
+          "description": "Il valore della colonna è minore di quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date" ]
+        },
+        {
+          "name": "minoreUguale",
+          "description": "Il valore della colonna è minore o uguale a quello indicato.",
+          "value": "un valore",
+          "appliesTo": [ "number", "text", "date" ]
+        },
+        {
+          "name": "simile",
+          "description": "Confronto su testo senza distinzione tra maiuscole e minuscole. Il carattere % è il jolly: \"%cheese%\" cerca 'cheese' ovunque nel testo, \"A%\" i valori che iniziano per A.",
+          "value": "un testo, con % come jolly",
+          "appliesTo": [ "text" ]
+        },
+        {
+          "name": "inLista",
+          "description": "Il valore della colonna è uno di quelli dell'elenco (da 1 a 200 valori).",
+          "value": "un elenco di valori, es. [\"Italy\", \"France\"]",
+          "appliesTo": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "tra",
+          "description": "Il valore della colonna è compreso tra due estremi, inclusi entrambi.",
+          "value": "un elenco di esattamente 2 valori, es. [\"1997-01-01\", \"1997-12-31\"]",
+          "appliesTo": [ "number", "text", "date" ]
+        },
+        {
+          "name": "vuoto",
+          "description": "La colonna non ha un valore. Non richiede 'value'.",
+          "value": "nessuno",
+          "appliesTo": [ "number", "text", "date", "bool" ]
+        },
+        {
+          "name": "nonVuoto",
+          "description": "La colonna ha un valore. Non richiede 'value'.",
+          "value": "nessuno",
+          "appliesTo": [ "number", "text", "date", "bool" ]
+        }
+      ]
+    },
+    "sorting": {
+      "note": "Ordinamento del risultato finale (orderBy). I valori vuoti vanno sempre in fondo.",
+      "items": [
+        {
+          "name": "crescente",
+          "description": "Dal più piccolo al più grande (A-Z, dal più vecchio al più recente)."
+        },
+        {
+          "name": "decrescente",
+          "description": "Dal più grande al più piccolo (Z-A, dal più recente al più vecchio)."
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "name": "categories",
+      "fields": [
+        {
+          "name": "categoryId",
+          "type": "number"
+        },
+        {
+          "name": "categoryName",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "products" ]
+    },
+    {
+      "name": "customerCustomerDemo",
+      "fields": [
+        {
+          "name": "customerId",
+          "type": "text"
+        },
+        {
+          "name": "customerTypeId",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "customers", "customerDemographics" ]
+    },
+    {
+      "name": "customerDemographics",
+      "fields": [
+        {
+          "name": "customerTypeId",
+          "type": "text"
+        },
+        {
+          "name": "customerDesc",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "customerCustomerDemo" ]
+    },
+    {
+      "name": "customers",
+      "fields": [
+        {
+          "name": "customerId",
+          "type": "text"
+        },
+        {
+          "name": "companyName",
+          "type": "text"
+        },
+        {
+          "name": "contactName",
+          "type": "text"
+        },
+        {
+          "name": "contactTitle",
+          "type": "text"
+        },
+        {
+          "name": "address",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "region",
+          "type": "text"
+        },
+        {
+          "name": "postalCode",
+          "type": "text"
+        },
+        {
+          "name": "country",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "text"
+        },
+        {
+          "name": "fax",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "orders", "customerCustomerDemo" ]
+    },
+    {
+      "name": "employees",
+      "fields": [
+        {
+          "name": "employeeId",
+          "type": "number"
+        },
+        {
+          "name": "lastName",
+          "type": "text"
+        },
+        {
+          "name": "firstName",
+          "type": "text"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "titleOfCourtesy",
+          "type": "text"
+        },
+        {
+          "name": "birthDate",
+          "type": "date"
+        },
+        {
+          "name": "hireDate",
+          "type": "date"
+        },
+        {
+          "name": "address",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "region",
+          "type": "text"
+        },
+        {
+          "name": "postalCode",
+          "type": "text"
+        },
+        {
+          "name": "country",
+          "type": "text"
+        },
+        {
+          "name": "homePhone",
+          "type": "text"
+        },
+        {
+          "name": "extension",
+          "type": "text"
+        },
+        {
+          "name": "notes",
+          "type": "text"
+        },
+        {
+          "name": "reportsTo",
+          "type": "number"
+        },
+        {
+          "name": "photoPath",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "employees", "orders", "employeeTerritories" ]
+    },
+    {
+      "name": "employeeTerritories",
+      "fields": [
+        {
+          "name": "employeeId",
+          "type": "number"
+        },
+        {
+          "name": "territoryId",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "employees", "territories" ]
+    },
+    {
+      "name": "orderDetails",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number"
+        },
+        {
+          "name": "productId",
+          "type": "number"
+        },
+        {
+          "name": "unitPrice",
+          "type": "number"
+        },
+        {
+          "name": "quantity",
+          "type": "number"
+        },
+        {
+          "name": "discount",
+          "type": "number"
+        }
+      ],
+      "joinsWith": [ "orders", "products" ]
+    },
+    {
+      "name": "orders",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number"
+        },
+        {
+          "name": "customerId",
+          "type": "text"
+        },
+        {
+          "name": "employeeId",
+          "type": "number"
+        },
+        {
+          "name": "orderDate",
+          "type": "date"
+        },
+        {
+          "name": "requiredDate",
+          "type": "date"
+        },
+        {
+          "name": "shippedDate",
+          "type": "date"
+        },
+        {
+          "name": "shipVia",
+          "type": "number"
+        },
+        {
+          "name": "freight",
+          "type": "number"
+        },
+        {
+          "name": "shipName",
+          "type": "text"
+        },
+        {
+          "name": "shipAddress",
+          "type": "text"
+        },
+        {
+          "name": "shipCity",
+          "type": "text"
+        },
+        {
+          "name": "shipRegion",
+          "type": "text"
+        },
+        {
+          "name": "shipPostalCode",
+          "type": "text"
+        },
+        {
+          "name": "shipCountry",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "customers", "employees", "shippers", "orderDetails" ]
+    },
+    {
+      "name": "products",
+      "fields": [
+        {
+          "name": "productId",
+          "type": "number"
+        },
+        {
+          "name": "productName",
+          "type": "text"
+        },
+        {
+          "name": "supplierId",
+          "type": "number"
+        },
+        {
+          "name": "categoryId",
+          "type": "number"
+        },
+        {
+          "name": "quantityPerUnit",
+          "type": "text"
+        },
+        {
+          "name": "unitPrice",
+          "type": "number"
+        },
+        {
+          "name": "unitsInStock",
+          "type": "number"
+        },
+        {
+          "name": "unitsOnOrder",
+          "type": "number"
+        },
+        {
+          "name": "reorderLevel",
+          "type": "number"
+        },
+        {
+          "name": "discontinued",
+          "type": "number"
+        }
+      ],
+      "joinsWith": [ "categories", "suppliers", "orderDetails" ]
+    },
+    {
+      "name": "region",
+      "fields": [
+        {
+          "name": "regionId",
+          "type": "number"
+        },
+        {
+          "name": "regionDescription",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "territories" ]
+    },
+    {
+      "name": "shippers",
+      "fields": [
+        {
+          "name": "shipperId",
+          "type": "number"
+        },
+        {
+          "name": "companyName",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "orders" ]
+    },
+    {
+      "name": "suppliers",
+      "fields": [
+        {
+          "name": "supplierId",
+          "type": "number"
+        },
+        {
+          "name": "companyName",
+          "type": "text"
+        },
+        {
+          "name": "contactName",
+          "type": "text"
+        },
+        {
+          "name": "contactTitle",
+          "type": "text"
+        },
+        {
+          "name": "address",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "region",
+          "type": "text"
+        },
+        {
+          "name": "postalCode",
+          "type": "text"
+        },
+        {
+          "name": "country",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "text"
+        },
+        {
+          "name": "fax",
+          "type": "text"
+        },
+        {
+          "name": "homepage",
+          "type": "text"
+        }
+      ],
+      "joinsWith": [ "products" ]
+    },
+    {
+      "name": "territories",
+      "fields": [
+        {
+          "name": "territoryId",
+          "type": "text"
+        },
+        {
+          "name": "territoryDescription",
+          "type": "text"
+        },
+        {
+          "name": "regionId",
+          "type": "number"
+        }
+      ],
+      "joinsWith": [ "region", "employeeTerritories" ]
+    },
+    {
+      "name": "usStates",
+      "fields": [
+        {
+          "name": "stateId",
+          "type": "number"
+        },
+        {
+          "name": "stateName",
+          "type": "text"
+        },
+        {
+          "name": "stateAbbr",
+          "type": "text"
+        },
+        {
+          "name": "stateRegion",
+          "type": "text"
+        }
+      ],
+      "joinsWith": []
+    }
+  ]
+}
