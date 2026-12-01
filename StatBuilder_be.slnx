@@ -1,4 +1,7 @@
 <Solution>
   <Folder Name="/Elementi di soluzione/" />
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
   <Project Path="StatBuilder_be/StatBuilder_be.csproj" />
 </Solution>

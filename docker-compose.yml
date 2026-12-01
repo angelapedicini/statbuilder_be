@@ -1,0 +1,6 @@
+services:
+  statbuilder_be:
+    image: ${DOCKER_REGISTRY-}statbuilderbe
+    build:
+      context: .
+      dockerfile: StatBuilder_be/Dockerfile
