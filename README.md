@@ -1,6 +1,6 @@
 # StatBuilder_be
 
-Backend ASP.NET Core che trasforma domande scritte in italiano in report sui dati Northwind. Il modello non scrive SQL: sceglie tra costruire una richiesta di report oppure mostrare la panoramica dei dati disponibili. Il backend valida la richiesta, genera SQL parametrizzato, esegue la query e restituisce righe già tradotte in etichette leggibili.
+Backend ASP.NET Core che trasforma domande scritte in italiano in report sui dati Northwind. Il modello non scrive SQL: sceglie tra costruire una richiesta di report, mostrare la panoramica dei dati disponibili, descrivere tabelle o campi, spiegare un report già eseguito oppure dichiarare che la domanda è fuori ambito. Il backend valida la richiesta, genera SQL parametrizzato, esegue la query e restituisce righe già tradotte in etichette leggibili.
 
 ## Perché è interessante
 
@@ -27,7 +27,7 @@ Backend ASP.NET Core che trasforma domande scritte in italiano in report sui dat
 |---|---|
 | 1 | L'utente invia una domanda all'endpoint di chat. |
 | 2 | Il servizio costruisce prompt, contesto dei report precedenti e domanda corrente. |
-| 3 | Il modello chiama uno dei due tool disponibili. |
+| 3 | Il modello chiama uno dei cinque tool disponibili. |
 | 4 | Per un report, la pipeline viene tradotta e validata. |
 | 5 | Gli stadi generano CTE PostgreSQL in sequenza. |
 | 6 | La query viene eseguita con parametri, non con testo interpolato. |
@@ -38,9 +38,10 @@ Backend ASP.NET Core che trasforma domande scritte in italiano in report sui dat
 
 | Metodo | Endpoint | Funzione |
 |---|---|---|
-| POST | `/api/ask` | Domanda in linguaggio naturale; può produrre un report o una panoramica. |
+| POST | `/api/ask` | Domanda in linguaggio naturale; può produrre un report, una panoramica, descrizioni, una spiegazione o una risposta fuori ambito. |
 | POST | `/api/reports/pipeline` | Esegue direttamente una pipeline scritta con nomi logici. |
 | GET | `/api/dataoverview` | Aree di dati ed etichette dei campi per la UI. |
+| POST | `/api/fielddescription` | Descrizioni di tabelle e campi, dati i nomi logici. |
 | GET | `/api/lookup` | Campi di lookup disponibili. |
 | GET | `/api/lookup/{tabella}/{campo}` | Ricerca di valori per un campo categorico. |
 
@@ -48,7 +49,7 @@ Gli endpoint di test `/api/reports/logical` e `/api/reports/translate` sono stat
 
 ## Avvio
 
-L'applicazione richiede un PostgreSQL con lo schema Northwind e le chiavi dei due provider configurate. Se una chiave necessaria manca, l'avvio si interrompe con un errore esplicito. Il comando di avvio locale è `dotnet run --project StatBuilder_be/StatBuilder_be.csproj`. Il frontend locale autorizzato da CORS è `http://localhost:5173`.
+L'applicazione richiede un PostgreSQL con lo schema Northwind e le chiavi dei due provider configurate. Se una chiave necessaria manca (null), l'avvio si interrompe con un errore esplicito; un valore vuoto non viene bloccato all'avvio. Il comando di avvio locale è `dotnet run --project StatBuilder_be/StatBuilder_be.csproj`. Le origini autorizzate da CORS si leggono da `Cors:AllowedOrigins`; il valore predefinito è `http://localhost:5173`.
 
 I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render sono in `docs/05-configurazione-e-deploy.md`.
 
@@ -68,19 +69,15 @@ I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render s
 
 | Misura | Valore |
 |---|---|
-| Catalogo LLM prima della minificazione | 24.183 byte |
-| Catalogo LLM dopo la minificazione | 10.428 byte |
-| Token di sistema prima | 6.316 per richiesta |
-| Token di sistema dopo | 3.368 per richiesta |
-| Risparmio | 2.948 token, pari al 46,7% |
+| Catalogo LLM | 17.894 byte |
 | Struttura del catalogo | 14 tabelle, 90 campi, 29 operazioni |
-| Build finale | 0 errori, 0 avvisi |
 | Verifica endpoint chat | 200 per panoramica e per report |
 
 ## Limiti noti
 
 - Il modello può ancora sbagliare il primo tentativo sui filtri intervallo; `AskService` rimanda l'errore al modello e riprova una volta.
-- Le credenziali sono ancora presenti nei file di configurazione e andrebbero spostate in variabili d'ambiente o user-secrets.
+- Le credenziali e la stringa di connessione sono vuote nel repository; vanno fornite tramite user-secrets o variabili d'ambiente e ruotate periodicamente.
 - L'account Groq configurato ha un limite basso di token al minuto, adatto al fallback ma non a un uso intensivo.
 - La cache dei lookup è in memoria e viene riscaldata all'avvio.
-- Il commento nel controller dei lookup cita ancora la forma plurale del percorso, mentre la rotta effettiva è singolare.
+- Il commento e il messaggio di errore del controller dei lookup citano ancora la forma plurale del percorso, mentre la rotta effettiva è singolare (`/api/lookup`).
+- `descriptions.json` deve restare allineato a mappa e catalogo: un nome logico assente o rinominato produce descrizioni non trovate.

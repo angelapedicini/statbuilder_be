@@ -98,6 +98,9 @@ builder.Services.AddSingleton(SchemaMap.Load(
 builder.Services.AddSingleton(SchemaGraph.Load(
     Path.Combine(AppContext.BaseDirectory, "northwind_graph.json")));
 
+builder.Services.AddSingleton(DescriptionsFile.Load(
+    Path.Combine(AppContext.BaseDirectory, "descriptions.json")));
+
 // ============================================================
 // PIPELINE E LOOKUP
 // ============================================================
@@ -107,6 +110,8 @@ builder.Services.AddSingleton<RequestTranslator>();
 builder.Services.AddSingleton<ResultTranslator>();
 builder.Services.AddScoped<PipelineReportingService>();
 builder.Services.AddSingleton<DataOverviewService>();
+builder.Services.AddSingleton<FieldDescriptionService>();
+
 
 // ============================================================
 // LLM SERVICES

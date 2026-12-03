@@ -39,9 +39,11 @@ L'output del database non viene mai passato al modello. Ogni tool interrompe il 
 | `Report/Services/QueryContext.cs` e `Sql.cs` | Stato condiviso, quotazione e parametri tipizzati. |
 | `Report/Services/LookupService.cs` | Valori categorici e suggerimenti. |
 | `Report/Services/DataOverviewService.cs` | Panoramica delle aree di dati. |
+| `Report/Services/FieldDescriptionService.cs` | Descrizioni di tabelle e campi da `descriptions.json`. |
 | `Middleware/ErrorHandlerMiddleware.cs` | Traduce le eccezioni in risposte HTTP. |
 | `Program.cs` | Registra provider, servizi, CORS, OpenAPI e middleware. |
 | `northwind_map.json`, `northwind_graph.json`, `northwind_lookups.json` | Metadati del database usati dal backend. |
+| `descriptions.json` | Descrizioni e note di tabelle e campi per il tool `describe_fields`. |
 | `northwind_llm.json` | Catalogo semplificato consegnato al modello. |
 
 ## Flusso
@@ -50,16 +52,16 @@ L'output del database non viene mai passato al modello. Ogni tool interrompe il 
 |---|---|---|
 | Richiesta | Il controller riceve domanda e contesto opzionale. | Un corpo non valido viene rifiutato dal binding di ASP.NET. |
 | Interpretazione | `AskService` invia prompt, contesto e domanda al client di chat. | Un guasto del provider può attivare il fallback. |
-| Scelta tool | Il modello deve chiamare report o panoramica. | Se nessun tool risponde, si restituisce una richiesta di chiarimenti. |
+| Scelta tool | Il modello sceglie tra report, panoramica, descrizione di campi, spiegazione di un report precedente e domanda fuori ambito. | Se nessun tool risponde, si restituisce una richiesta di chiarimenti. |
 | Traduzione | `RequestTranslator` verifica tabelle, campi, operatori e alias. | L'errore torna al modello per un secondo tentativo. |
 | Generazione SQL | Gli stadi producono CTE in ordine vincolato. | Ogni stadio può usare solo colonne degli stadi precedenti. |
 | Esecuzione | La query usa sempre parametri tipizzati. | Gli errori PostgreSQL vengono mappati dal middleware. |
-| Risposta | `ResultTranslator` applica etichette leggibili e il ciclo si ferma. | Conflitti di etichetta vengono risolti con tabella o suffisso. |
+| Risposta | Per i report `ResultTranslator` applica etichette leggibili; gli altri tool restituiscono i propri dati. Il ciclo si ferma. | Conflitti di etichetta vengono risolti con tabella o suffisso. |
 
 ## Verifica
 
-La build finale compila con zero errori e zero avvisi. Le prove sull'endpoint di chat hanno restituito 200 sia per la panoramica sia per i report, con il filtro intervallo corretto dopo il tentativo di correzione.
+Le prove sull'endpoint di chat hanno restituito 200 sia per la panoramica sia per i report, con il filtro intervallo corretto dopo il tentativo di correzione.
 
 ## Limiti
 
-Il retry del modello resta possibile perché lo schema generato per il valore dei filtri non impone un array. Il catalogo e la mappa del database sono due file distinti e devono restare allineati. Le credenziali non dovrebbero essere versionate.
+Il retry del modello resta possibile perché lo schema generato per il valore dei filtri non impone un array. Catalogo, mappa e descrizioni sono file distinti e devono restare allineati. Le credenziali non dovrebbero essere versionate: nel repository i valori sono vuoti e vanno forniti tramite user-secrets o variabili d'ambiente.

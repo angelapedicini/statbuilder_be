@@ -1,0 +1,359 @@
+{
+  "_note": "Descrizioni per nome logico (camelCase), usate dal tool describe_fields. Non contiene nomi reali del database. Il file è pubblico perché il progetto usa il database di esempio Northwind.",
+  "tables": {
+    "categories": {
+      "description": "Categorie di prodotti (es. bevande, latticini, frutti di mare). Ogni prodotto appartiene a una categoria."
+    },
+    "customerCustomerDemo": {
+      "description": "Tabella ponte tra clienti e tipologie di cliente.",
+      "notes": "Nel dataset Northwind standard è di solito vuota."
+    },
+    "customerDemographics": {
+      "description": "Elenco delle tipologie (segmenti) di cliente.",
+      "notes": "Nel dataset Northwind standard è di solito vuota."
+    },
+    "customers": {
+      "description": "Clienti che effettuano ordini: azienda, referente e indirizzo."
+    },
+    "employees": {
+      "description": "Dipendenti dell'azienda, in gran parte venditori che gestiscono gli ordini. Contiene anche la gerarchia dei responsabili."
+    },
+    "employeeTerritories": {
+      "description": "Tabella ponte che assegna i territori commerciali ai dipendenti (un dipendente può avere più territori)."
+    },
+    "orderDetails": {
+      "description": "Righe d'ordine: una riga per ogni prodotto presente in un ordine, con prezzo, quantità e sconto.",
+      "notes": "Per calcolare il fatturato serve unitPrice * quantity * (1 - discount), raggruppando poi per ordine, cliente, prodotto, ecc."
+    },
+    "orders": {
+      "description": "Testata dell'ordine: una riga per ordine, con cliente, dipendente, date e dati di spedizione.",
+      "notes": "Per il dettaglio dei prodotti serve il join con orderDetails; dopo il join i valori della testata (es. freight) si ripetono su ogni riga."
+    },
+    "products": {
+      "description": "Catalogo prodotti, con fornitore, categoria, prezzo di listino e giacenze."
+    },
+    "region": {
+      "description": "Le grandi aree commerciali (Eastern, Western, Northern, Southern) a cui appartengono i territori."
+    },
+    "shippers": {
+      "description": "Spedizionieri (società di trasporto) che consegnano gli ordini."
+    },
+    "suppliers": {
+      "description": "Fornitori dei prodotti: azienda, referente e indirizzo."
+    },
+    "territories": {
+      "description": "Territori commerciali, ciascuno appartenente a una regione. Sono assegnati ai dipendenti tramite employeeTerritories."
+    },
+    "usStates": {
+      "description": "Elenco degli stati USA con sigla e area geografica.",
+      "notes": "Tabella di consultazione isolata: non ha collegamenti con le altre tabelle."
+    }
+  },
+  "columns": {
+    "categories.categoryId": {
+      "description": "Identificativo numerico della categoria."
+    },
+    "categories.categoryName": {
+      "description": "Nome della categoria."
+    },
+    "categories.description": {
+      "description": "Breve descrizione testuale della categoria, in inglese."
+    },
+
+    "customerCustomerDemo.customerId": {
+      "description": "Codice del cliente a cui è assegnata la tipologia."
+    },
+    "customerCustomerDemo.customerTypeId": {
+      "description": "Codice della tipologia assegnata al cliente."
+    },
+
+    "customerDemographics.customerTypeId": {
+      "description": "Codice della tipologia di cliente."
+    },
+    "customerDemographics.customerDesc": {
+      "description": "Descrizione testuale della tipologia di cliente."
+    },
+
+    "customers.customerId": {
+      "description": "Codice del cliente: testo di 5 lettere maiuscole (es. ALFKI), non un numero.",
+      "notes": "Tipo testo: nei filtri va trattato come stringa."
+    },
+    "customers.companyName": {
+      "description": "Ragione sociale del cliente."
+    },
+    "customers.contactName": {
+      "description": "Nome della persona di riferimento presso il cliente."
+    },
+    "customers.contactTitle": {
+      "description": "Ruolo della persona di riferimento (es. Sales Manager, Owner)."
+    },
+    "customers.address": {
+      "description": "Indirizzo del cliente."
+    },
+    "customers.city": {
+      "description": "Città del cliente."
+    },
+    "customers.region": {
+      "description": "Regione o stato del cliente.",
+      "notes": "Spesso vuota: è valorizzata soprattutto per clienti di USA, Canada e Brasile."
+    },
+    "customers.postalCode": {
+      "description": "Codice postale del cliente.",
+      "notes": "Tipo testo: il formato varia da paese a paese."
+    },
+    "customers.country": {
+      "description": "Paese del cliente, con nome in inglese (es. Germany, France, USA)."
+    },
+    "customers.phone": {
+      "description": "Numero di telefono del cliente."
+    },
+    "customers.fax": {
+      "description": "Numero di fax del cliente.",
+      "notes": "Spesso vuoto."
+    },
+
+    "employees.employeeId": {
+      "description": "Identificativo numerico del dipendente."
+    },
+    "employees.lastName": {
+      "description": "Cognome del dipendente."
+    },
+    "employees.firstName": {
+      "description": "Nome del dipendente."
+    },
+    "employees.title": {
+      "description": "Qualifica professionale (es. Sales Representative, Sales Manager)."
+    },
+    "employees.titleOfCourtesy": {
+      "description": "Titolo di cortesia (Mr., Ms., Dr., ecc.)."
+    },
+    "employees.birthDate": {
+      "description": "Data di nascita del dipendente."
+    },
+    "employees.hireDate": {
+      "description": "Data di assunzione del dipendente."
+    },
+    "employees.address": {
+      "description": "Indirizzo di residenza del dipendente."
+    },
+    "employees.city": {
+      "description": "Città di residenza del dipendente."
+    },
+    "employees.region": {
+      "description": "Regione o stato di residenza del dipendente.",
+      "notes": "Può essere vuota per i dipendenti residenti fuori dagli USA."
+    },
+    "employees.postalCode": {
+      "description": "Codice postale del dipendente."
+    },
+    "employees.country": {
+      "description": "Paese di residenza del dipendente (es. USA, UK)."
+    },
+    "employees.homePhone": {
+      "description": "Telefono personale del dipendente."
+    },
+    "employees.extension": {
+      "description": "Numero di interno telefonico del dipendente."
+    },
+    "employees.notes": {
+      "description": "Note biografiche libere sul dipendente, in inglese."
+    },
+    "employees.reportsTo": {
+      "description": "Identificativo (employeeId) del responsabile diretto del dipendente.",
+      "notes": "Vuoto per chi è al vertice della gerarchia. Per ottenere il nome del responsabile serve un join della tabella employees con se stessa."
+    },
+    "employees.photoPath": {
+      "description": "Indirizzo web della foto del dipendente."
+    },
+
+    "employeeTerritories.employeeId": {
+      "description": "Identificativo del dipendente a cui è assegnato il territorio."
+    },
+    "employeeTerritories.territoryId": {
+      "description": "Codice del territorio assegnato al dipendente."
+    },
+
+    "orderDetails.orderId": {
+      "description": "Identificativo dell'ordine a cui appartiene la riga."
+    },
+    "orderDetails.productId": {
+      "description": "Identificativo del prodotto venduto nella riga."
+    },
+    "orderDetails.unitPrice": {
+      "description": "Prezzo unitario applicato al prodotto in questa vendita.",
+      "notes": "Può differire dal prezzo di listino attuale in products.unitPrice. Per il fatturato usare questo."
+    },
+    "orderDetails.quantity": {
+      "description": "Numero di unità vendute nella riga."
+    },
+    "orderDetails.discount": {
+      "description": "Sconto applicato alla riga.",
+      "notes": "Frazione tra 0 e 1 (0.05 = 5%), non una percentuale. Importo netto = unitPrice * quantity * (1 - discount)."
+    },
+
+    "orders.orderId": {
+      "description": "Numero identificativo dell'ordine."
+    },
+    "orders.customerId": {
+      "description": "Codice del cliente che ha effettuato l'ordine.",
+      "notes": "Tipo testo (es. ALFKI)."
+    },
+    "orders.employeeId": {
+      "description": "Identificativo del dipendente che ha gestito l'ordine."
+    },
+    "orders.orderDate": {
+      "description": "Data in cui l'ordine è stato effettuato.",
+      "notes": "Gli ordini del dataset coprono circa il periodo 1996-1998."
+    },
+    "orders.requiredDate": {
+      "description": "Data entro cui il cliente richiede la consegna."
+    },
+    "orders.shippedDate": {
+      "description": "Data in cui l'ordine è stato effettivamente spedito.",
+      "notes": "Vuota se l'ordine non è ancora stato spedito. Utile con requiredDate per individuare le consegne in ritardo."
+    },
+    "orders.shipVia": {
+      "description": "Identificativo (shipperId) dello spedizioniere che ha consegnato l'ordine.",
+      "notes": "È un codice numerico: per il nome dello spedizioniere serve il join con shippers."
+    },
+    "orders.freight": {
+      "description": "Spese di spedizione dell'intero ordine.",
+      "notes": "Valore per ordine, non per riga: dopo il join con orderDetails si ripete su ogni riga. Sommarlo senza raggruppare per ordine lo gonfia."
+    },
+    "orders.shipName": {
+      "description": "Nome del destinatario della spedizione."
+    },
+    "orders.shipAddress": {
+      "description": "Indirizzo di spedizione."
+    },
+    "orders.shipCity": {
+      "description": "Città di spedizione."
+    },
+    "orders.shipRegion": {
+      "description": "Regione o stato di spedizione.",
+      "notes": "Spesso vuota."
+    },
+    "orders.shipPostalCode": {
+      "description": "Codice postale di spedizione."
+    },
+    "orders.shipCountry": {
+      "description": "Paese di spedizione, con nome in inglese.",
+      "notes": "Può differire dal paese del cliente."
+    },
+
+    "products.productId": {
+      "description": "Identificativo numerico del prodotto."
+    },
+    "products.productName": {
+      "description": "Nome del prodotto."
+    },
+    "products.supplierId": {
+      "description": "Identificativo del fornitore del prodotto."
+    },
+    "products.categoryId": {
+      "description": "Identificativo della categoria del prodotto."
+    },
+    "products.quantityPerUnit": {
+      "description": "Descrizione della confezione, in testo libero (es. '10 boxes x 20 bags').",
+      "notes": "Tipo testo: non è utilizzabile per calcoli."
+    },
+    "products.unitPrice": {
+      "description": "Prezzo di listino attuale del prodotto.",
+      "notes": "Non è il prezzo storico di vendita: per il fatturato usare orderDetails.unitPrice."
+    },
+    "products.unitsInStock": {
+      "description": "Unità attualmente in magazzino."
+    },
+    "products.unitsOnOrder": {
+      "description": "Unità già ordinate al fornitore e non ancora arrivate."
+    },
+    "products.reorderLevel": {
+      "description": "Soglia di giacenza sotto la quale conviene riordinare il prodotto."
+    },
+    "products.discontinued": {
+      "description": "Indica se il prodotto è fuori produzione.",
+      "notes": "Intero, non booleano: 1 = fuori produzione, 0 = ancora in catalogo. Nei filtri usare uguale con 0 o 1."
+    },
+
+    "region.regionId": {
+      "description": "Identificativo numerico della regione commerciale."
+    },
+    "region.regionDescription": {
+      "description": "Nome della regione commerciale (Eastern, Western, Northern, Southern)."
+    },
+
+    "shippers.shipperId": {
+      "description": "Identificativo numerico dello spedizioniere."
+    },
+    "shippers.companyName": {
+      "description": "Nome della società di spedizione."
+    },
+    "shippers.phone": {
+      "description": "Telefono dello spedizioniere."
+    },
+
+    "suppliers.supplierId": {
+      "description": "Identificativo numerico del fornitore."
+    },
+    "suppliers.companyName": {
+      "description": "Ragione sociale del fornitore."
+    },
+    "suppliers.contactName": {
+      "description": "Nome della persona di riferimento presso il fornitore."
+    },
+    "suppliers.contactTitle": {
+      "description": "Ruolo della persona di riferimento presso il fornitore."
+    },
+    "suppliers.address": {
+      "description": "Indirizzo del fornitore."
+    },
+    "suppliers.city": {
+      "description": "Città del fornitore."
+    },
+    "suppliers.region": {
+      "description": "Regione o stato del fornitore.",
+      "notes": "Spesso vuota."
+    },
+    "suppliers.postalCode": {
+      "description": "Codice postale del fornitore."
+    },
+    "suppliers.country": {
+      "description": "Paese del fornitore, con nome in inglese."
+    },
+    "suppliers.phone": {
+      "description": "Telefono del fornitore."
+    },
+    "suppliers.fax": {
+      "description": "Fax del fornitore.",
+      "notes": "Spesso vuoto."
+    },
+    "suppliers.homepage": {
+      "description": "Sito web del fornitore.",
+      "notes": "Spesso vuoto."
+    },
+
+    "territories.territoryId": {
+      "description": "Codice del territorio (di solito un codice postale), come testo.",
+      "notes": "Tipo testo, può avere zeri iniziali."
+    },
+    "territories.territoryDescription": {
+      "description": "Nome del territorio (di solito una città)."
+    },
+    "territories.regionId": {
+      "description": "Identificativo della regione commerciale a cui appartiene il territorio."
+    },
+
+    "usStates.stateId": {
+      "description": "Identificativo numerico dello stato."
+    },
+    "usStates.stateName": {
+      "description": "Nome completo dello stato USA."
+    },
+    "usStates.stateAbbr": {
+      "description": "Sigla di due lettere dello stato (es. CA, NY)."
+    },
+    "usStates.stateRegion": {
+      "description": "Area geografica dello stato (es. north, south, west, midwest)."
+    }
+  }
+}

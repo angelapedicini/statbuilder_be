@@ -2,6 +2,8 @@
 
 namespace StatBuilder_be.Report.Services.Stages
 {
+    /// <summary>Uno stadio della pipeline (join, calcoli, filtri, group).
+    /// Ogni stadio produce un SELECT che legge la CTE dello stadio precedente.</summary>
     public interface IQueryStage
     {
         /// <summary>Riceve il nome della CTE precedente (null per il primo stadio)
@@ -9,4 +11,3 @@ namespace StatBuilder_be.Report.Services.Stages
         string Build(string? previousCte, QueryContext ctx);
     }
 }
-

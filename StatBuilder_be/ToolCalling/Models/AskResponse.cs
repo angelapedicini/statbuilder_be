@@ -4,9 +4,12 @@
     /// Risposta restituita dall'endpoint dopo il tool calling.
     /// La forma è sempre la stessa; ciò che cambia è il contenuto di <see cref="Data"/>,
     /// che dipende dal tool scelto (vedi <see cref="Kind"/>).
-    /// report        -> <see cref="ReportData"/>
-    /// overview      -> IReadOnlyList&lt;DataAreaDto&gt;
-    /// clarification -> null (il report non è riuscito: LlmText chiede chiarimenti all'utente)
+    /// report            -> <see cref="ReportData"/>
+    /// overview          -> IReadOnlyList&lt;DataAreaDto&gt;
+    /// fieldDescriptions -> IReadOnlyList&lt;FieldDescriptionDto&gt;
+    /// explanation       -> null (LlmText contiene la spiegazione)
+    /// outOfScope        -> null (LlmText è il testo fisso per le domande fuori ambito)
+    /// clarification     -> null (il report non è riuscito: LlmText chiede chiarimenti all'utente)
     /// </summary>
     public class AskResponse
     {

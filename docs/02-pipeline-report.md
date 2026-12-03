@@ -34,6 +34,8 @@ Ogni stadio può referenziare solo colonne e alias prodotti dagli stadi preceden
 | `Services/Sql.cs` | Quotazione, tipi e parametri SQL. |
 | `Services/LookupService.cs` | Valori categorici e suggerimenti. |
 | `Services/DataOverviewService.cs` | Panoramica delle aree di dati. |
+| `Services/FieldDescriptionService.cs` | Descrizioni di tabelle e campi da `descriptions.json`. |
+| `Models/FieldDescriptionModels.cs` | DTO delle descrizioni e caricamento del file. |
 | `Services/Stages/IQueryStage.cs` | Contratto degli stadi. |
 | `Services/Stages/JoinStage.cs` | Costruzione dei join. |
 | `Services/Stages/CalcStage.cs` | Calcoli riga per riga. |
@@ -46,13 +48,13 @@ Tutti i file della cartella `Mapping` appartengono al namespace coerente con la 
 
 ### PipelineRequest
 
-Record che raccoglie l'intera pipeline. Le tabelle sono obbligatorie; calcoli, filtri, raggruppamento, post-calcoli, post-filtri e ordinamento sono facoltativi. Il limite predefinito è 100 e viene successivamente contenuto in un massimo di 10.000.
+Record che raccoglie l'intera pipeline. Le tabelle sono obbligatorie; calcoli, filtri, raggruppamento, post-calcoli, post-filtri e ordinamento sono facoltativi. Il limite predefinito è 100 e viene successivamente contenuto tra 1 e 10.000.
 
 Tipi ausiliari:
 
-- **CalcSpec**: alias, operatore e argomenti. Gli operatori numerici sono addizione, sottrazione, moltiplicazione e divisione; quelli di data estraggono anno, mese, trimestre, giorno o anno-mese; l'arrotondamento accetta una o due cifre. Gli argomenti possono essere colonne, alias di calcoli precedenti o costanti numeriche.
+- **CalcSpec**: alias, operatore e argomenti. Gli operatori numerici sono addizione, sottrazione, moltiplicazione e divisione; quelli di data estraggono anno, mese, trimestre, giorno o anno-mese; l'arrotondamento accetta uno o due argomenti: il valore e, opzionalmente, il numero di decimali (0-6, predefinito 2). Gli argomenti possono essere colonne, alias di calcoli precedenti o costanti numeriche.
 - **FilterSpec**: colonna, operatore e valore. Gli operatori disponibili sono uguale, diverso, maggiore, maggiore o uguale, minore, minore o uguale, simile, appartenenza a elenco, intervallo, vuoto e non vuoto. Le condizioni sono sempre in AND.
-- **AggSpec**: funzione, colonna e alias. Sono ammesse conteggio, conteggio distinto, somma, media, minimo e massimo. L'asterisco è valido solo per il conteggio.
+- **AggSpec**: funzione, colonna e alias. Sono ammesse conteggio, conteggio distinto, somma, media, minimo e massimo. L'asterisco è valido solo per `count`, non per `count_distinct`.
 - **GroupSpec**: elenco di colonne di raggruppamento e di aggregazioni, entrambi nullable. Questa scelta permette sia la statistica complessiva sia il raggruppamento senza aggregazioni.
 - **OrderSpec**: colonna e direzione, predefinita ascendente.
 
@@ -86,7 +88,7 @@ Mantiene uno stato con alias definiti, tabelle selezionate e campi selezionati. 
 - una colonna è utilizzabile solo se la tabella è presente e il campo è stato selezionato;
 - gli alias dei calcoli vengono registrati dopo gli argomenti, evitando autoriferimenti;
 - gli alias delle aggregazioni sono utilizzabili solo negli stadi successivi;
-- per filtri di uguaglianza e appartenenza su campi di lookup, i valori vengono sostituiti con la forma canonica del database, con suggerimenti in caso di errore.
+- per i filtri `eq`, `ne` e `in` su campi di lookup, i valori vengono sostituiti con la forma canonica del database, con suggerimenti in caso di errore.
 
 ### ResultTranslator
 
@@ -134,7 +136,7 @@ Genera le condizioni `WHERE` in AND. Gestisce confronti, similitudine su testo, 
 
 ### GroupStage
 
-Gestisce raggruppamento e aggregazioni. Sono ammessi solo raggruppamento, solo aggregazioni o entrambi. Verifica funzioni, tipi e alias duplicati; l'asterisco è riservato al conteggio; somma e media richiedono colonne numeriche; minimo e massimo conservano il tipo della colonna. La clausola di raggruppamento viene emessa solo se esistono colonne di raggruppamento.
+Gestisce raggruppamento e aggregazioni. Sono ammessi solo raggruppamento, solo aggregazioni o entrambi. Verifica funzioni, tipi e alias duplicati; l'asterisco è riservato a `count`; somma e media richiedono colonne numeriche; minimo e massimo conservano il tipo della colonna. La clausola di raggruppamento viene emessa solo se esistono colonne di raggruppamento.
 
 ## Punti di accesso HTTP
 
@@ -143,16 +145,17 @@ Gestisce raggruppamento e aggregazioni. Sono ammessi solo raggruppamento, solo a
 | `/api/ask` | POST | Domanda in linguaggio naturale; può produrre un report tramite il modello. |
 | `/api/reports/pipeline` | POST | Esegue una pipeline scritta con nomi logici. |
 | `/api/dataoverview` | GET | Elenco delle aree di dati per la UI. |
+| `/api/fielddescription` | POST | Descrizioni di tabelle e campi, dati i nomi logici. |
 | `/api/lookup` | GET | Elenco dei campi di lookup con modalità. |
 | `/api/lookup/{tabella}/{campo}` | GET | Ricerca valori per quel campo, con parametri di query e limite. |
 
 Questi sono gli endpoint effettivamente utilizzati. Sono stati rimossi `/api/reports/logical`, che traduceva due volte la richiesta restituendo 400, e `/api/reports/translate`, che serviva solo a ispezionare la traduzione senza eseguire la query.
 
-Le rotte dei lookup derivano dal nome singolare del controller: il percorso è `/api/lookup`, non `/api/lookups`. Il commento presente nel controller riporta ancora la forma plurale.
+Le rotte dei lookup derivano dal nome singolare del controller: il percorso è `/api/lookup`, non `/api/lookups`. Il commento e il messaggio di errore del controller riportano ancora la forma plurale (`/api/lookups`).
 
 ## Configurazione e invarianti
 
-Le dipendenze esterne sono la stringa di connessione, i file della mappa e il grafo delle relazioni. I primi due e il grafo vengono caricati all'avvio; il catalogo per il modello è descritto in `03-llm-e-fallback.md`.
+Le dipendenze esterne sono la stringa di connessione, i file della mappa, il grafo delle relazioni e il file delle descrizioni. Mappa, lookups, grafo e descrizioni vengono caricati all'avvio; il catalogo per il modello è descritto in `03-llm-e-fallback.md`.
 
 Regole trasversali:
 
@@ -160,6 +163,6 @@ Regole trasversali:
 - identificatori sempre quotati e valori sempre parametrizzati;
 - validazione progressiva tra stadi;
 - messaggi di errore in italiano con alternative disponibili;
-- la mappa è dipendenza comune di traduttori, panoramica e lookup;
+- la mappa è dipendenza comune di traduttori, panoramica, lookup e descrizioni;
 - il grafo è usato solo dai join;
 - il contesto collega tutti gli stadi.

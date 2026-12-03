@@ -6,7 +6,7 @@ Indicare quali valori di configurazione sono necessari, dove vengono letti e com
 
 ## Contesto
 
-L'applicazione dipende da un database PostgreSQL, da due provider di chat e da tre file JSON di metadati. L'avvio deve interrompersi se manca una dipendenza essenziale, invece di produrre errori ambigui durante una richiesta.
+L'applicazione dipende da un database PostgreSQL, da due provider di chat e da quattro file JSON di metadati. L'avvio deve interrompersi se manca una dipendenza essenziale, invece di produrre errori ambigui durante una richiesta.
 
 ## Chiavi di configurazione
 
@@ -18,12 +18,14 @@ L'applicazione dipende da un database PostgreSQL, da due provider di chat e da t
 | `Llm:Fallback:ApiKey` | necessaria | Credenziale del provider di riserva. |
 | `Llm:Fallback:Model` | necessaria | Modello del provider di riserva. |
 | `Llm:Fallback:Endpoint` | necessario | Endpoint del provider di riserva. |
+| `Cors:AllowedOrigins` | consigliata | Origini autorizzate per il frontend; se assente non viene ammessa alcuna origine. |
 | `Llm:Primary:Provider` | non letto | Valore descrittivo presente nel file. |
+| `Llm:Fallback:Provider` | non letto | Valore descrittivo presente nel file. |
 | `Llm:Primary:BaseUrl` | non letto | Endpoint OpenAI-compatible, non usato dal client nativo. |
 | `Llm:Primary:ReasoningEffort` | non letto | Valore descrittivo presente nel file. |
 | `Llm:MaxTokens` | non letto | Valore descrittivo presente nel file. |
 
-Le chiavi necessarie sono lette all'avvio. Se una manca, l'applicazione si ferma con un messaggio che indica quale valore è assente.
+Le chiavi necessarie sono lette all'avvio. Se una chiave è assente (null), l'applicazione si ferma con un messaggio che indica quale valore manca. Un valore vuoto (`""`) non viene bloccato all'avvio: l'errore può comparire solo alla prima chiamata che usa quel valore.
 
 ## Percorsi dei file
 
@@ -32,22 +34,23 @@ Le chiavi necessarie sono lette all'avvio. Se una manca, l'applicazione si ferma
 | `northwind_map.json` | Cartella di esecuzione dell'applicazione | Traduzione logico → database. |
 | `northwind_lookups.json` | Cartella di esecuzione dell'applicazione | Modalità dei campi categorici. |
 | `northwind_graph.json` | Cartella di esecuzione dell'applicazione | Relazioni tra tabelle per i join. |
+| `descriptions.json` | Cartella di esecuzione dell'applicazione | Descrizioni e note di tabelle e campi. |
 | `northwind_llm.json` | Cartella radice del contenuto | Catalogo semplificato inviato al modello. |
 
-I primi tre devono essere presenti nell'output della pubblicazione. Il catalogo del modello viene letto dalla radice del contenuto dell'applicazione.
+I primi quattro devono essere presenti nell'output della pubblicazione. Il catalogo del modello viene letto dalla radice del contenuto dell'applicazione.
 
 ## Segreti
 
-Le credenziali e la stringa di connessione sono attualmente presenti nei file di configurazione del progetto. Questa scelta non è adatta a un repository pubblico. La soluzione consigliata è lasciare nei file solo i nomi delle chiavi e fornire i valori in uno di questi modi:
+Nel repository le credenziali e la stringa di connessione sono vuote (`appsettings.json`); il progetto ha un `UserSecretsId`. I valori vanno forniti in uno di questi modi:
 
-- variabili d'ambiente locali o user-secrets durante lo sviluppo;
+- user-secrets durante lo sviluppo;
 - variabili d'ambiente configurate nella piattaforma di deploy.
 
-Con la configurazione standard di .NET, una chiave annidata come quella del provider principale viene espressa nelle variabili d'ambiente con la doppia lettera bassa come separatore di livello. Lo stesso vale per la stringa di connessione. Dopo la pubblicazione su un repository pubblico, le chiavi attuali andrebbero ruotate.
+Con la configurazione standard di .NET, una chiave annidata come quella del provider principale viene espressa nelle variabili d'ambiente con il doppio underscore (`__`) come separatore di livello, per esempio `Llm__Primary__ApiKey`. Lo stesso vale per la stringa di connessione. Le chiavi non vanno inserite nei file versionati.
 
 ## Avvio locale
 
-L'avvio richiede un PostgreSQL raggiungibile con lo schema Northwind già creato. Il comando locale è `dotnet run --project StatBuilder_be/StatBuilder_be.csproj`. In sviluppo sono disponibili OpenAPI e il binding CORS per il frontend su porta 5173.
+L'avvio richiede un PostgreSQL raggiungibile con lo schema Northwind già creato. Il comando locale è `dotnet run --project StatBuilder_be/StatBuilder_be.csproj`. In sviluppo sono disponibili OpenAPI e il binding CORS per le origini configurate in `Cors:AllowedOrigins` (valore predefinito `http://localhost:5173`).
 
 All'avvio viene anche eseguito il riscaldamento della cache dei lookup a bassa cardinalità. Se un caricamento fallisce, la voce viene rimossa e potrà essere ritentata in modo lazy.
 
@@ -70,8 +73,8 @@ Se si vuole che i test blocchino il deploy, si può eseguire la suite prima dell
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
-| Credenziali versionate | Esposizione delle chiavi. | Spostarle fuori dal repository e ruotarle. |
+| Credenziali in chiaro o in un repository pubblico | Esposizione delle chiavi. | Fornirle tramite user-secrets o variabili d'ambiente; ruotarle periodicamente. |
 | Piano Groq con limite basso di token | Errore di limite su richieste ravvicinate in fallback. | Tenere Groq come riserva, non come percorso principale. |
 | Database non raggiungibile | Report non disponibili. | Verificare la stringa di connessione e la rete della piattaforma. |
-| File JSON mancanti nell'output | Avvio interrotto. | Verificare che la publish includa i tre file di metadati. |
+| File JSON mancanti nell'output | Avvio interrotto. | Verificare che la publish includa i quattro file di metadati. |
 | Cold start della piattaforma | Prima risposta più lenta. | Accettabile per un portfolio; da misurare prima di un uso intensivo. |

@@ -1,5 +1,6 @@
 {
   "_meta": {
+    "public_note": "Questa mappa è volutamente pubblica perché il progetto usa il database di esempio Northwind. In un contesto reale con dati riservati andrebbe tenuta fuori dal repository e caricata da un percorso configurabile.",
     "source": "northwind.sql",
     "language": "it",
     "generated_note": "label = nome tabella/colonna per la UI; relations.belongs_to = FK uscenti (N:1); relations.has_many = FK entranti (1:N); relations.many_to_many via tabella ponte | columns.name = colonna PostgreSQL; columns.property = nome logico camelCase usato da Groq e dal mapper; columns.label = testo per la UI | tables.<nome_db>.property = nome logico camelCase della tabella (usato dall'LLM e dal traduttore al posto del nome DB) | operations = calcoli, aggregazioni e filtri disponibili: name = nome logico usato dall'LLM, op = nome tecnico accettato dalla pipeline, label = testo per la UI."

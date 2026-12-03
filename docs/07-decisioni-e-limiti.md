@@ -19,6 +19,7 @@ Raccogliere le scelte architetturali già fatte e i limiti noti, con il contesto
 | Namespace allineati alle cartelle | La cartella di mapping usava un namespace diverso dal percorso. | Rinominare il namespace in quello coerente e aggiornare i riferimenti. | Lasciare l'incongruenza. |
 | Tipo di esito costruzione rimosso | Il tipo non veniva usato. | Costruire la risposta direttamente nel servizio. | Mantenere un modello morto. |
 | Test nella repository ma non nel deploy | I test devono essere eseguiti e restare allineati al codice. | Stesso repository, progetto separato, publish puntata sul progetto web. | Branch parallelo definitivo o repository di deploy separata. |
+| Descrizioni in un file separato | I testi per l'utente non devono stare nel catalogo del modello. | `descriptions.json` con nomi logici, caricato all'avvio. | Mettere le descrizioni nel catalogo LLM. |
 
 ## Limiti noti
 
@@ -26,15 +27,16 @@ Raccogliere le scelte architetturali già fatte e i limiti noti, con il contesto
 |---|---|---|
 | Il primo tentativo del modello può produrre un valore scalare per l'intervallo. | Log di retry e una chiamata extra al provider. | Prompt rafforzato e correzione automatica al secondo tentativo. |
 | Lo schema del valore dei filtri non impone un array. | Non è possibile obbligare il modello in modo deterministico senza uno schema personalizzato. | Regole in prosa; normalizzazione non applicata. |
-| `clarification` non è un tool. | Una data insufficiente non genera una domanda esplicita dell'assistente, ma il tipo chiarimenti dopo i tentativi. | Da valutare solo se serve un canale dedicato. |
-| Credenziali presenti nei file di configurazione. | Rischio concreto se il repository è pubblico. | Spostarle in variabili d'ambiente o user-secrets e ruotarle. |
+| `clarification` non è un tool. | Una data insufficiente, un report fallito, l'assenza di un report da spiegare o nessuna descrizione trovata producono il tipo chiarimenti. | Da valutare solo se serve un canale dedicato. |
+| Credenziali e stringa di connessione. | Nel repository i valori sono vuoti; vanno forniti dall'ambiente. | Usare user-secrets o variabili d'ambiente e ruotare periodicamente le chiavi. |
 | Piano Groq con circa 8.000 token al minuto. | Chiamate ravvicinate in fallback possono ricevere un errore di limite. | Mantenere Groq come riserva. |
 | Cache dei lookup in memoria. | La cache si ricostruisce dopo un riavvio. | Riscaldamento all'avvio e caricamento lazy. |
 | Dipendenza da PostgreSQL. | Nessun report senza database raggiungibile. | Verificare la connessione in fase di deploy. |
-| Commento del controller lookup con percorso plurale. | Può ingannare chi legge il codice. | La rotta effettiva resta singolare. |
+| Commento e messaggio di errore del controller lookup con percorso plurale. | Possono ingannare chi legge il codice o riceve il 404. | La rotta effettiva resta singolare (`/api/lookup`). |
+| `descriptions.json` deve restare allineato a mappa e catalogo. | Un nome logico assente o rinominato produce descrizioni non trovate. | Verificare i tre file quando si aggiungono o rinominano tabelle e campi. |
 | File di richieste HTTP di esempio con endpoint di prova. | Può suggerire chiamate non più esistenti. | Fare riferimento agli endpoint documentati. |
 | Ramo errori operazione non valida troppo ampio. | Alcuni errori interni potrebbero essere mappati come 400. | Restringere la condizione a errori di argomento più specifici. |
 
 ## Verifica delle decisioni
 
-Le scelte sul fallback, sul catalogo compatto e sugli endpoint sono state verificate con build senza errori né avvisi e con prove manuali sull'endpoint di chat: panoramica 200, report 200 con filtri su anno e mese e 408 ordini nel 1997. Il retry resta osservabile nei log e non viene presentato come completamente eliminato.
+Le scelte sul fallback, sul catalogo, sulle descrizioni e sugli endpoint sono state verificate con prove manuali sull'endpoint di chat: panoramica 200, report 200 con filtri su anno e mese e 408 ordini nel 1997. Il retry resta osservabile nei log e non viene presentato come completamente eliminato.

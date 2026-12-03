@@ -3,14 +3,22 @@
 namespace StatBuilder_be.Report.Services.Stages
 {
     // ---- JOIN: usa il grafo ------------------------------------------------------
+
+    /// <summary>Primo stadio: seleziona i campi richiesti dalle tabelle e le collega con LEFT JOIN,
+    /// trovando il percorso più breve nel grafo a partire dalla prima tabella.</summary>
     public class JoinStage : IQueryStage
     {
         private readonly List<TableSelection> _tables;
+
+        /// <summary>Crea lo stadio con le tabelle (e i campi) da leggere; la prima è la radice dei join.</summary>
         public JoinStage(List<TableSelection> tables) => _tables = tables;
 
+        /// <summary>Controlla tabelle e colonne, costruisce i join e imposta le colonne in uscita
+        /// col formato "tabella__colonna".</summary>
         public string Build(string? previousCte, QueryContext ctx)
         {
-            if (_tables.Count == 0) throw new ArgumentException("Specificare almeno una tabella.");
+            if (_tables.Count == 0)
+                throw new ArgumentException("Specificare almeno una tabella.");
 
             foreach (var t in _tables)
             {
@@ -33,15 +41,17 @@ namespace StatBuilder_be.Report.Services.Stages
                 {
                     bool fromKnown = aliases.ContainsKey(edge.From.Table);
                     bool toKnown = aliases.ContainsKey(edge.To.Table);
-                    if (fromKnown && toKnown) continue;
+                    if (fromKnown && toKnown)
+                        continue;
 
                     var (known, added) = fromKnown ? (edge.From, edge.To) : (edge.To, edge.From);
                     var alias = $"t{aliases.Count}";
                     aliases[added.Table] = alias;
 
                     joins.Add(
-                        $"LEFT JOIN {Sql.Q(added.Table)} {alias} " +
-                        $"ON {alias}.{Sql.Q(added.Column)} = {aliases[known.Table]}.{Sql.Q(known.Column)}");
+                        $"LEFT JOIN {Sql.Q(added.Table)} {alias} "
+                            + $"ON {alias}.{Sql.Q(added.Column)} = {aliases[known.Table]}.{Sql.Q(known.Column)}"
+                    );
                 }
             }
 
@@ -52,7 +62,8 @@ namespace StatBuilder_be.Report.Services.Stages
                 foreach (var f in sel.Fields)
                 {
                     var outName = $"{sel.Table}__{f}";
-                    if (outCols.Any(c => c.Name == outName)) continue; // campo richiesto due volte
+                    if (outCols.Any(c => c.Name == outName))
+                        continue; // campo richiesto due volte
                     columns.Add($"{aliases[sel.Table]}.{Sql.Q(f)} AS {Sql.Q(outName)}");
                     outCols.Add((outName, ctx.DbColumns[(sel.Table, f)]));
                 }
@@ -60,9 +71,9 @@ namespace StatBuilder_be.Report.Services.Stages
 
             ctx.SetColumns(outCols);
 
-            return $"SELECT {string.Join(", ", columns)}\n" +
-                   $"FROM {Sql.Q(root)} t0\n" +
-                   string.Join("\n", joins);
+            return $"SELECT {string.Join(", ", columns)}\n"
+                + $"FROM {Sql.Q(root)} t0\n"
+                + string.Join("\n", joins);
         }
     }
 }

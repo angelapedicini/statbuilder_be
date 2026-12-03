@@ -1,4 +1,5 @@
 {
+  "_note": "Questo file è volutamente pubblico perché il progetto usa il database di esempio Northwind. In un contesto reale andrebbe tenuto fuori dal repository.",
   "lookups": {
     "customers.country": "cached",
     "customers.city": "cached",

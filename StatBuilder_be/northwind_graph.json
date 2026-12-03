@@ -1,4 +1,5 @@
 {
+  "_note": "Questo grafo è volutamente pubblico perché il progetto usa il database di esempio Northwind. In un contesto reale con dati riservati andrebbe tenuto fuori dal repository e caricato da un percorso configurabile.",
   "nodes": [
     {
       "table": "categories",

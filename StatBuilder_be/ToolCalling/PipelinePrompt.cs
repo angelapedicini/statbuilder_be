@@ -7,6 +7,12 @@
     /// </summary>
     public static class PipelinePrompt
     {
+        /// <summary>
+        /// Costruisce il prompt di sistema: istruzioni sull'uso dei tool, formato della richiesta di report,
+        /// regole per gli intervalli di date, uso del contesto e catalogo dei dati.
+        /// </summary>
+        /// <param name="catalog">Contenuto di northwind_llm.json (tabelle, campi, operazioni), inserito in fondo al prompt.</param>
+        /// <returns>Il testo completo del prompt di sistema.</returns>
         public static string BuildSystemPrompt(string catalog) => $$"""
             Sei un assistente che traduce richieste in linguaggio naturale in report.
             Chiama SEMPRE una delle funzioni a disposizione.

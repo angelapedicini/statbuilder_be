@@ -1,12 +1,16 @@
-﻿using Npgsql;
+﻿using System.Collections.Concurrent;
+using Npgsql;
 using StatBuilder_be.Report.Mapping;
-using System.Collections.Concurrent;
 
 namespace StatBuilder_be.Report.Services
 {
     /// <summary>Esito della verifica di un valore: il valore canonico se esiste,
     /// altrimenti dei suggerimenti (e, per i campi piccoli, l'elenco completo dei valori).</summary>
-    public record LookupMatch(string? Canonical, IReadOnlyList<string> Suggestions, IReadOnlyList<string>? AllValues = null);
+    public record LookupMatch(
+        string? Canonical,
+        IReadOnlyList<string> Suggestions,
+        IReadOnlyList<string>? AllValues = null
+    );
 
     /// <summary>Valori reali dei campi categorici (paesi, città, categorie, prodotti...).
     /// I campi sono quelli elencati in "lookups" di northwind_map.json:
@@ -21,10 +25,13 @@ namespace StatBuilder_be.Report.Services
         private readonly SchemaMap _map;
         private readonly ConcurrentDictionary<string, Lazy<Task<string[]>>> _cache = new();
 
+        /// <summary>Crea il servizio leggendo la connection string "Northwind" dalla configurazione.</summary>
         public LookupService(IConfiguration configuration, SchemaMap map)
         {
             _connectionString = configuration.GetConnectionString("Northwind")
-                ?? throw new InvalidOperationException("Connection string Northwind non configurata.");
+                ?? throw new InvalidOperationException(
+                    "Connection string Northwind non configurata."
+                );
             _map = map;
         }
 
@@ -35,7 +42,10 @@ namespace StatBuilder_be.Report.Services
         /// <summary>Carica in cache tutti i campi "cached" (da chiamare all'avvio).</summary>
         public async Task WarmUpAsync()
         {
-            var keys = _map.Lookups.Where(kv => kv.Value == LookupMode.Cached).Select(kv => kv.Key).ToList();
+            var keys = _map
+                .Lookups.Where(kv => kv.Value == LookupMode.Cached)
+                .Select(kv => kv.Key)
+                .ToList();
             foreach (var key in keys)
             {
                 var i = key.IndexOf('.');
@@ -44,7 +54,12 @@ namespace StatBuilder_be.Report.Services
         }
 
         /// <summary>Valori che contengono 'q' (quelli che iniziano per 'q' vengono prima).</summary>
-        public async Task<IReadOnlyList<string>> SearchAsync(string table, string column, string? q, int limit = 20)
+        public async Task<IReadOnlyList<string>> SearchAsync(
+            string table,
+            string column,
+            string? q,
+            int limit = 20
+        )
         {
             limit = Math.Clamp(limit, 1, 100);
             var mode = GetMode(table, column)
@@ -77,11 +92,15 @@ namespace StatBuilder_be.Report.Services
             {
                 var values = await GetCachedAsync(table, column);
 
-                var exact = values.FirstOrDefault(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase));
-                if (exact is not null) return new LookupMatch(exact, Array.Empty<string>());
+                var exact = values.FirstOrDefault(v =>
+                    string.Equals(v, value, StringComparison.OrdinalIgnoreCase)
+                );
+                if (exact is not null)
+                    return new LookupMatch(exact, Array.Empty<string>());
 
                 var suggestions = Suggest(values, value);
-                var all = suggestions.Count == 0 && values.Length <= MaxValuesInError ? values : null;
+                var all =
+                    suggestions.Count == 0 && values.Length <= MaxValuesInError ? values : null;
                 return new LookupMatch(null, suggestions, all);
             }
 
@@ -89,8 +108,12 @@ namespace StatBuilder_be.Report.Services
             var col = Sql.Q(column);
             await using var connection = new NpgsqlConnection(_connectionString);
             await connection.OpenAsync();
-            await using (var cmd = new NpgsqlCommand(
-                $"SELECT {col} FROM {Sql.Q(table)} WHERE lower({col}) = lower(@v) LIMIT 1", connection))
+            await using (
+                var cmd = new NpgsqlCommand(
+                    $"SELECT {col} FROM {Sql.Q(table)} WHERE lower({col}) = lower(@v) LIMIT 1",
+                    connection
+                )
+            )
             {
                 cmd.Parameters.AddWithValue("v", value);
                 if (await cmd.ExecuteScalarAsync() is string canonical)
@@ -102,10 +125,14 @@ namespace StatBuilder_be.Report.Services
 
         // ---- interni ----------------------------------------------------------------
 
+        /// <summary>Restituisce tutti i valori di un campo "cached", caricandoli una sola volta.
+        /// Se il caricamento fallisce non viene tenuto in cache, così la prossima chiamata riprova.</summary>
         private async Task<string[]> GetCachedAsync(string table, string column)
         {
             var key = $"{table}.{column}";
-            var lazy = _cache.GetOrAdd(key, _ => new Lazy<Task<string[]>>(() => LoadDistinctAsync(table, column)));
+            var lazy = _cache.GetOrAdd(key, _ => new Lazy<Task<string[]>>(() =>
+                LoadDistinctAsync(table, column)
+            ));
             try
             {
                 return await lazy.Value;
@@ -117,18 +144,27 @@ namespace StatBuilder_be.Report.Services
             }
         }
 
+        /// <summary>Legge dal DB i valori distinti (non nulli e non vuoti) di una colonna, fino a MaxCachedValues.</summary>
         private async Task<string[]> LoadDistinctAsync(string table, string column)
         {
             var col = Sql.Q(column);
             await using var connection = new NpgsqlConnection(_connectionString);
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
-                $"SELECT DISTINCT {col} FROM {Sql.Q(table)} " +
-                $"WHERE {col} IS NOT NULL AND {col} <> '' ORDER BY {col} LIMIT {MaxCachedValues}", connection);
+                $"SELECT DISTINCT {col} FROM {Sql.Q(table)} "
+                    + $"WHERE {col} IS NOT NULL AND {col} <> '' ORDER BY {col} LIMIT {MaxCachedValues}",
+                connection
+            );
             return (await ReadStringsAsync(cmd)).ToArray();
         }
 
-        private async Task<IReadOnlyList<string>> QueryContainsAsync(string table, string column, string q, int limit)
+        /// <summary>Cerca sul DB (ILIKE) i valori che contengono 'q'; quelli che iniziano per 'q' vengono prima.</summary>
+        private async Task<IReadOnlyList<string>> QueryContainsAsync(
+            string table,
+            string column,
+            string q,
+            int limit
+        )
         {
             var col = Sql.Q(column);
             var escaped = EscapeLike(q);
@@ -136,20 +172,24 @@ namespace StatBuilder_be.Report.Services
             await using var connection = new NpgsqlConnection(_connectionString);
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
-                $"SELECT {col} FROM {Sql.Q(table)} WHERE {col} ILIKE @contains " +
-                $"GROUP BY {col} ORDER BY ({col} ILIKE @prefix) DESC, {col} LIMIT @limit", connection);
+                $"SELECT {col} FROM {Sql.Q(table)} WHERE {col} ILIKE @contains "
+                    + $"GROUP BY {col} ORDER BY ({col} ILIKE @prefix) DESC, {col} LIMIT @limit",
+                connection
+            );
             cmd.Parameters.AddWithValue("contains", $"%{escaped}%");
             cmd.Parameters.AddWithValue("prefix", $"{escaped}%");
             cmd.Parameters.AddWithValue("limit", limit);
             return await ReadStringsAsync(cmd);
         }
 
+        /// <summary>Esegue il comando e restituisce la prima colonna di ogni riga come testo (i NULL sono scartati).</summary>
         private static async Task<List<string>> ReadStringsAsync(NpgsqlCommand cmd)
         {
             var list = new List<string>();
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
-                if (!reader.IsDBNull(0)) list.Add(reader.GetString(0));
+                if (!reader.IsDBNull(0))
+                    list.Add(reader.GetString(0));
             return list;
         }
 
@@ -162,12 +202,17 @@ namespace StatBuilder_be.Report.Services
         private static List<string> Suggest(string[] values, string value)
         {
             var contains = values
-                .Where(x => x.Length > 0 &&
-                            (x.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                             value.Contains(x, StringComparison.OrdinalIgnoreCase)))
+                .Where(x =>
+                    x.Length > 0
+                    && (
+                        x.Contains(value, StringComparison.OrdinalIgnoreCase)
+                        || value.Contains(x, StringComparison.OrdinalIgnoreCase)
+                    )
+                )
                 .Take(5)
                 .ToList();
-            if (contains.Count > 0) return contains;
+            if (contains.Count > 0)
+                return contains;
 
             var lower = value.ToLowerInvariant();
             var maxDistance = Math.Max(2, value.Length / 3);
@@ -180,11 +225,14 @@ namespace StatBuilder_be.Report.Services
                 .ToList();
         }
 
+        /// <summary>Distanza di Levenshtein: numero minimo di inserimenti, cancellazioni e sostituzioni
+        /// per trasformare 'a' in 'b'. Serve a suggerire valori simili a un errore di battitura.</summary>
         private static int Levenshtein(string a, string b)
         {
             var prev = new int[b.Length + 1];
             var curr = new int[b.Length + 1];
-            for (int j = 0; j <= b.Length; j++) prev[j] = j;
+            for (int j = 0; j <= b.Length; j++)
+                prev[j] = j;
 
             for (int i = 1; i <= a.Length; i++)
             {

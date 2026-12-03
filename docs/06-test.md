@@ -6,7 +6,7 @@ Definire dove conviene scrivere i test e cosa coprire prioritariamente.
 
 ## Stato attuale
 
-Al momento non esiste un progetto di test nella solution. La documentazione seguente è quindi un piano, non la descrizione di test già presenti. La build attuale compila con zero errori e zero avvisi e le verifiche fin qui eseguite sono state manuali sull'endpoint di chat.
+Al momento non esiste un progetto di test nella solution. La documentazione seguente è quindi un piano, non la descrizione di test già presenti. Le verifiche fin qui riportate sono state manuali sull'endpoint di chat.
 
 ## Dove metterli
 
@@ -20,16 +20,17 @@ Il progetto web continua a essere l'unico target della publish usata da Render. 
 |---|---|---|
 | `RequestTranslator` | Nomi logici, alias, tipi, campi selezionati, lookup ed errori con alternative. | È il punto dove tutto può andare storto e non richiede database. |
 | `FilterStage` | Confronti, testo, elenchi tra uno e 200 valori, intervalli di due valori, nullità. | Il caso del valore scalare al posto dell'array è nato qui. |
-| `CalcStage` e `GroupStage` | Alias duplicati, tipi, argomenti, asterisco solo per conteggio, somma e media numeriche. | Generano SQL e hanno molte regole deterministiche. |
+| `CalcStage` e `GroupStage` | Alias duplicati, tipi, argomenti, asterisco solo per `count`, somma e media numeriche. | Generano SQL e hanno molte regole deterministiche. |
 | `ResultTranslator` | Conflitti di etichetta, confronto case-insensitive, alias invariati. | Facile da coprire e ad alto rendimento. |
 | `SchemaGraph` e `Sql` | Ricerca del percorso più breve, archi self-reference, quotazione, parametrizzazione. | Funzioni isolate e deterministiche. |
 | `LookupService` | Valore canonico, ricerca per sottostringa, suggerimenti e caratteri jolly. | Logica autonoma, senza dipendenze esterne. |
+| `FieldDescriptionService` | Nomi trovati e non trovati, etichette, colonne binarie, limite di 20 nomi. | Logica deterministica basata su `descriptions.json` e sulla mappa. |
 
 ## Priorità media
 
 | Parte | Cosa verificare |
 |---|---|
-| `AskService` | Scelta del tool, retry, termine del ciclo, tre tipi di risposta, limite di contesto. |
+| `AskService` | Scelta del tool, retry, termine del ciclo, tipi di risposta, limite di contesto. |
 | `FallbackChatClient` | Fallback su guasti di servizio e assenza di fallback su errori di validazione o cancellazione. |
 | Middleware errori | Mappatura delle eccezioni negli stati HTTP previsti. |
 
@@ -56,6 +57,10 @@ I test di integrazione con il database reale andrebbero tenuti separati da quell
 | Operatore simile su colonna non testuale | Errore esplicito. |
 | Due colonne con la stessa etichetta | Etichetta differenziata dalla tabella. |
 | Domanda sui dati disponibili | Risposta di tipo panoramica senza eseguire query. |
+| Domanda sul significato di un campo | Risposta `fieldDescriptions` con le descrizioni trovate. |
+| Descrizione richiesta per nomi inesistenti | `clarification` se nessun nome è trovato. |
+| Spiegazione senza report precedenti | `clarification`. |
+| Domanda fuori ambito | `outOfScope` con testo fisso. |
 | Report non valido due volte | Risposta di chiarimenti. |
 | Guasto di connessione del primario | Client di riserva usato. |
 | Errore di validazione della pipeline | Nessun passaggio al client di riserva. |
