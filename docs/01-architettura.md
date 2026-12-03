@@ -29,7 +29,8 @@ L'output del database non viene mai passato al modello. Ogni tool interrompe il 
 | `Controllers/` | Espone gli endpoint HTTP senza contenere logica di business. |
 | `ToolCalling/ToolCatalog.cs` | Nomi, descrizioni e tipi di risposta dei tool. |
 | `ToolCalling/PipelinePrompt.cs` | Testo del prompt di sistema e regole per il modello. |
-| `ToolCalling/Services/AskService.cs` | Coordina modello, tool, retry e risposta finale. |
+| `ToolCalling/Services/AskService.cs` | Coordina modello e handler, costruisce i messaggi e restituisce la risposta. |
+| `ToolCalling/Tools/` | Un handler per tool, con contratti condivisi e testi fissi delle risposte. |
 | `ToolCalling/Services/FallbackChatClient.cs` | Usa il provider di riserva solo per guasti del primario. |
 | `Report/Mapping/SchemaMap.cs` | Mappa nomi logici, nomi del database ed etichette. |
 | `Report/Mapping/RequestTranslator.cs` | Valida e traduce la pipeline in ingresso. |
@@ -41,7 +42,7 @@ L'output del database non viene mai passato al modello. Ogni tool interrompe il 
 | `Report/Services/DataOverviewService.cs` | Panoramica delle aree di dati. |
 | `Report/Services/FieldDescriptionService.cs` | Descrizioni di tabelle e campi da `descriptions.json`. |
 | `Middleware/ErrorHandlerMiddleware.cs` | Traduce le eccezioni in risposte HTTP. |
-| `Program.cs` | Registra provider, servizi, CORS, OpenAPI e middleware. |
+| `Program.cs` | Registra provider, servizi, handler dei tool, CORS, OpenAPI e middleware. |
 | `northwind_map.json`, `northwind_graph.json`, `northwind_lookups.json` | Metadati del database usati dal backend. |
 | `descriptions.json` | Descrizioni e note di tabelle e campi per il tool `describe_fields`. |
 | `northwind_llm.json` | Catalogo semplificato consegnato al modello. |

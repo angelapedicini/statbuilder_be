@@ -60,12 +60,12 @@ All'avvio viene anche eseguito il riscaldamento della cache dei lookup a bassa c
 |---|---|
 | Repository | Quello sorgente, non una repository separata con solo artifact già buildati. |
 | Build command | Puntare esplicitamente al progetto web, per esempio sul file `StatBuilder_be.csproj`. |
-| Test | Stanno nella stessa repository ma non devono essere referenziati dal progetto web. |
+| Test | Progetto separato `StatBuilder_be.Tests`, eseguito con `dotnet test`, non incluso nella publish. |
 | Artifact | Solo l'output della publish del progetto web. |
 | Variabili | Inserire nel pannello della piattaforma, non nei file versionati. |
 | Database | PostgreSQL raggiungibile dall'ambiente di Render. |
 
-Quando verrà aggiunto un progetto di test, un comando di publish generico senza percorso potrebbe non sapere quale progetto scegliere. Per questo il build command deve indicare il progetto dell'applicazione. I file sorgente dei test restano nel repository, ma le loro assembly non finiscono nella publish se il progetto web non le referenzia.
+Il progetto di test `StatBuilder_be.Tests` è nella solution, quindi un comando di publish generico senza percorso potrebbe non sapere quale progetto scegliere. Per questo il build command deve indicare il progetto dell'applicazione. I file sorgente dei test restano nel repository, ma le loro assembly non finiscono nella publish se il progetto web non le referenzia. Il `Dockerfile` pubblica solo `StatBuilder_be/StatBuilder_be.csproj` e `.dockerignore` esclude `**/StatBuilder_be.Tests` dal contesto di build.
 
 Se si vuole che i test blocchino il deploy, si può eseguire la suite prima della publish nello stesso comando di build. In alternativa, e questa è la scelta consigliata, i test girano in una GitHub Action e Render esegue solo la pubblicazione.
 

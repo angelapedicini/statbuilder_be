@@ -3,5 +3,6 @@
   <Project Path="docker-compose.dcproj">
     <Build />
   </Project>
+  <Project Path="StatBuilder_be.Tests/StatBuilder_be.Tests.csproj" />
   <Project Path="StatBuilder_be/StatBuilder_be.csproj" />
 </Solution>

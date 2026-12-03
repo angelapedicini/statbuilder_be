@@ -17,6 +17,7 @@ I dati prodotti non tornano mai al modello: i tool fermano il ciclo di function 
 | `ToolCalling/ToolCatalog.cs` | Nomi, descrizioni e tipi di risposta dei tool. |
 | `ToolCalling/PipelinePrompt.cs` | Testo del prompt di sistema. |
 | `ToolCalling/Services/AskService.cs` | Coordinamento tra modello, tool e servizi applicativi. |
+| `ToolCalling/Tools/` | Un handler per tool: report, panoramica, descrizioni, spiegazione e fuori ambito. |
 | `ToolCalling/Services/FallbackChatClient.cs` | Passaggio a Groq solo per guasti del provider primario. |
 | `ToolCalling/Models/AskRequest.cs` | Corpo della richiesta in ingresso e elementi di contesto. |
 | `ToolCalling/Models/AskResponse.cs` | Forma uniforme della risposta in uscita. |
@@ -41,7 +42,7 @@ I dati prodotti non tornano mai al modello: i tool fermano il ciclo di function 
 | Nome tool fuori ambito | `out_of_scope` | `outOfScope` | Domande non pertinenti ai dati aziendali. |
 | Tipo chiarimenti | non è un tool | `clarification` | Report non riuscito, nessun report da spiegare o nessuna descrizione trovata. |
 
-Il catalogo contiene anche le descrizioni passate al meccanismo di function calling. Aggiungere un tool significa aggiungere qui nome, descrizione e tipo, poi registrare la funzione nel servizio.
+Il catalogo contiene anche le descrizioni passate al meccanismo di function calling. Aggiungere un tool significa aggiungere qui nome, descrizione e tipo, creare una classe che implementa `IToolHandler` nella cartella `Tools` e registrarla in `Program.cs`.
 
 ## Prompt e catalogo dei dati
 
@@ -52,6 +53,8 @@ Il catalogo descrive tabelle, campi e operazioni divise in calcoli, parti di dat
 Il modello deve usare i nomi logici, non le etichette. Nei campi delle tabelle scrive solo il nome della colonna; in colonna, argomenti, raggruppamento e aggregazioni scrive la forma tabella.campo. Deve rispettare l'ordine degli stadi della pipeline e spiegare in una o due frasi quali tabelle e campi ha scelto. Se la richiesta non è realizzabile deve avvicinarsi ai campi disponibili senza inventarne.
 
 Il prompt elenca esplicitamente le chiavi JSON esatte della richiesta e il fatto che il nome di un'operazione del catalogo va sempre nei campi dedicati all'operatore. Questa precisazione è necessaria perché i nomi delle operazioni nel catalogo sono italiani: senza di essa il provider di riserva collocava quei nomi in una chiave inventata e usava un campo diverso da quello atteso, e la chiamata veniva rifiutata prima che l'applicazione potesse correggerla.
+
+Il prompt mostra anche l'oggetto completo degli argomenti, con `request` ed `explanation` al primo livello e la richiesta di report dentro `request`. Senza questo esempio il modello metteva `tables`, `calcs` e `filters` al primo livello e la chiamata veniva rifiutata perché mancava il parametro `request`. Una sezione dedicata distingue inoltre i calcoli riga per riga dalle aggregazioni del raggruppamento e ricorda che un alias esiste solo dopo lo stadio che lo definisce: `somma`, `media` e `conta` vanno in `group.aggregations`, non in `calcs`.
 
 Le regole sulle date sono state rafforzate. Se l'utente indica solo un anno, il filtro intervallo usa il primo gennaio e il 31 dicembre di quell'anno. Se indica anno e mese, usa il primo e l'ultimo giorno del mese. Se la data non basta a determinare l'intervallo, il modello non deve inventare gli estremi e deve chiedere all'utente una data di inizio e una data di fine. Queste regole valgono per i filtri: per raggruppare per anno o mese si usano i calcoli dedicati.
 
@@ -148,6 +151,8 @@ La mappa, il grafo e le descrizioni vengono letti dalla cartella di esecuzione d
 
 I file della cartella `ToolCalling` usano namespace coerenti con la posizione. Anche il controller delle domande ora dichiara il proprio namespace.
 
-Il modello che rappresentava l'esito della costruzione della pipeline è stato rimosso perché non utilizzato: la risposta al tool viene costruita direttamente nel servizio. Il file di richieste HTTP di esempio contiene ancora un riferimento a un endpoint di prova non pertinente; gli endpoint reali sono quelli elencati nella sezione dedicata.
+Ogni tool ha il proprio handler in `ToolCalling/Tools/`; `AskService` crea le funzioni, le passa al modello e raccoglie la risposta. Il retry del report vive in `BuildReportHandler`, gli altri handler terminano il ciclo subito.
+
+Il modello che rappresentava l'esito della costruzione della pipeline è stato rimosso perché non utilizzato: la risposta al tool viene costruita direttamente dal suo handler. Il file di richieste HTTP di esempio contiene ancora un riferimento a un endpoint di prova non pertinente; gli endpoint reali sono quelli elencati nella sezione dedicata.
 
 Il retry osservato riguarda il filtro intervallo: il primo tentativo può produrre un valore scalare invece di un array di due date, il backend segnala l'errore al modello e il secondo tentativo corregge. Le regole nel prompt migliorano il risultato finale ma non eliminano il primo tentativo, perché lo schema generato per il valore non impone il tipo array.

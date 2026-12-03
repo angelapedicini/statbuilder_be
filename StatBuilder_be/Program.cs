@@ -7,6 +7,7 @@ using StatBuilder_be.Report.Services;
 using StatBuilder_be.Report.Mapping;
 using StatBuilder_be.ToolCalling;
 using StatBuilder_be.ToolCalling.Services;
+using StatBuilder_be.ToolCalling.Tools;
 using System.ClientModel;
 using System.Text.Json.Serialization;
 
@@ -119,6 +120,13 @@ builder.Services.AddSingleton<FieldDescriptionService>();
 
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<AskService>();
+
+// Un handler per tool: l'ordine è quello con cui i tool vengono passati al modello.
+builder.Services.AddScoped<IToolHandler, BuildReportHandler>();
+builder.Services.AddScoped<IToolHandler, DataOverviewHandler>();
+builder.Services.AddScoped<IToolHandler, ExplainReportHandler>();
+builder.Services.AddScoped<IToolHandler, OutOfScopeHandler>();
+builder.Services.AddScoped<IToolHandler, FieldDescriptionHandler>();
 
 // ============================================================
 // CONTROLLERS

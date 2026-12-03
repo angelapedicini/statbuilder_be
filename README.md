@@ -62,7 +62,7 @@ I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render s
 | `docs/03-llm-e-fallback.md` | Prompt, tool, retry e fallback tra provider. |
 | `docs/04-api.md` | Contratti degli endpoint e forma delle risposte. |
 | `docs/05-configurazione-e-deploy.md` | Configurazione, segreti e pubblicazione. |
-| `docs/06-test.md` | Piano dei test, non ancora implementati. |
+| `docs/06-test.md` | Test automatici: cosa coprono, come eseguirli, cosa manca. |
 | `docs/07-decisioni-e-limiti.md` | Scelte architetturali e limiti noti. |
 
 ## Risultati misurati
@@ -72,10 +72,11 @@ I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render s
 | Catalogo LLM | 17.894 byte |
 | Struttura del catalogo | 14 tabelle, 90 campi, 29 operazioni |
 | Verifica endpoint chat | 200 per panoramica e per report |
+| Test automatici | 100 casi superati |
 
 ## Limiti noti
 
-- Il modello può ancora sbagliare il primo tentativo sui filtri intervallo; `AskService` rimanda l'errore al modello e riprova una volta.
+- Il modello può ancora sbagliare il primo tentativo sui filtri intervallo; il tool di report rimanda l'errore al modello e riprova una volta.
 - Le credenziali e la stringa di connessione sono vuote nel repository; vanno fornite tramite user-secrets o variabili d'ambiente e ruotate periodicamente.
 - L'account Groq configurato ha un limite basso di token al minuto, adatto al fallback ma non a un uso intensivo.
 - La cache dei lookup è in memoria e viene riscaldata all'avvio.
