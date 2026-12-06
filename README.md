@@ -113,6 +113,7 @@ Se la pipeline non è valida, l'errore viene restituito al modello per un second
 
 | Metodo | Endpoint | Funzione |
 |---|---|---|
+| GET | `/api/ping` | Risveglia l'app (warm-up); non accede a database né modello. |
 | POST | `/api/ask` | Domanda in linguaggio naturale; può produrre un report, una panoramica, descrizioni, una spiegazione o una risposta di "fuori ambito" se alla domanda non viene trovato tool per la risposta. |
 | POST | `/api/reports/pipeline` | Esegue direttamente una pipeline scritta con nomi logici. |
 | GET | `/api/dataoverview` | Aree di dati ed etichette dei campi per la UI. |

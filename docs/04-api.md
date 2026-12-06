@@ -21,6 +21,10 @@ L'API è consumata da un frontend che invia domande in linguaggio naturale e ric
 
 ## Endpoint
 
+### Ping
+
+Get su `/api/ping` restituisce `{ "status": "ok" }`. Serve al frontend per risvegliare l'applicazione quando il servizio è sospeso, prima che l'utente invii la domanda. Non accede al database né al modello: verifica solo che il processo web sia in ascolto.
+
 ### Chat
 
 Post su `/api/ask` riceve una domanda e un contesto opzionale. Il contesto è una lista di elementi, ciascuno composto da un messaggio utente precedente e dalla richiesta di report già eseguita. Il backend considera al massimo gli ultimi tre elementi e non invia al modello le righe dei report precedenti.
