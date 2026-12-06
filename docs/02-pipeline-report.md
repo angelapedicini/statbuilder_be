@@ -149,9 +149,9 @@ Gestisce raggruppamento e aggregazioni. Sono ammessi solo raggruppamento, solo a
 | `/api/lookup` | GET | Elenco dei campi di lookup con modalità. |
 | `/api/lookup/{tabella}/{campo}` | GET | Ricerca valori per quel campo, con parametri di query e limite. |
 
-Questi sono gli endpoint effettivamente utilizzati. Sono stati rimossi `/api/reports/logical`, che traduceva due volte la richiesta restituendo 400, e `/api/reports/translate`, che serviva solo a ispezionare la traduzione senza eseguire la query.
+Questi sono gli endpoint esposti dall'applicazione.
 
-Le rotte dei lookup derivano dal nome singolare del controller: il percorso è `/api/lookup`, non `/api/lookups`. Il commento e il messaggio di errore del controller riportano ancora la forma plurale (`/api/lookups`).
+Le rotte dei lookup derivano dal nome singolare del controller: il percorso è `/api/lookup`.
 
 ## Configurazione e invarianti
 

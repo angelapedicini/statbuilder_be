@@ -20,7 +20,6 @@ L'output del database non viene mai passato al modello. Ogni tool interrompe il 
 |---|---|
 | Chiedere al modello di scrivere SQL | Rischio di query non validate, injection e nomi di colonna inventati. |
 | Inviare al modello le righe lette dal database | Costo in token e possibilità che il modello alteri i risultati. |
-| Mantenere endpoint di sola ispezione della traduzione | Non servivano al flusso reale e sono stati rimossi. |
 
 ## Componenti
 

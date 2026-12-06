@@ -10,6 +10,8 @@ L'applicazione non chiede al modello di scrivere SQL. Il modello può solo scegl
 
 I dati prodotti non tornano mai al modello: i tool fermano il ciclo di function calling. Questo riduce il consumo di token ed evita che i risultati vengano modificati dal modello.
 
+La versione pubblicata è una demo basata su servizi gratuiti (Render, Gemini e Groq), che non garantiscono disponibilità continua. Da questo vincolo derivano due scelte descritte più avanti: un provider di riserva per la chat e l'assenza di memoria della conversazione lato server.
+
 ## Componenti
 
 | File | Responsabilità |
@@ -52,11 +54,11 @@ Il catalogo descrive tabelle, campi e operazioni divise in calcoli, parti di dat
 
 Il modello deve usare i nomi logici, non le etichette. Nei campi delle tabelle scrive solo il nome della colonna; in colonna, argomenti, raggruppamento e aggregazioni scrive la forma tabella.campo. Deve rispettare l'ordine degli stadi della pipeline e spiegare in una o due frasi quali tabelle e campi ha scelto. Se la richiesta non è realizzabile deve avvicinarsi ai campi disponibili senza inventarne.
 
-Il prompt elenca esplicitamente le chiavi JSON esatte della richiesta e il fatto che il nome di un'operazione del catalogo va sempre nei campi dedicati all'operatore. Questa precisazione è necessaria perché i nomi delle operazioni nel catalogo sono italiani: senza di essa il provider di riserva collocava quei nomi in una chiave inventata e usava un campo diverso da quello atteso, e la chiamata veniva rifiutata prima che l'applicazione potesse correggerla.
+Il prompt elenca esplicitamente le chiavi JSON esatte della richiesta e stabilisce che il nome di un'operazione del catalogo va sempre nei campi dedicati all'operatore. La precisazione è necessaria perché i nomi delle operazioni nel catalogo sono italiani e devono essere interpretati come operatori, non come chiavi arbitrarie.
 
-Il prompt mostra anche l'oggetto completo degli argomenti, con `request` ed `explanation` al primo livello e la richiesta di report dentro `request`. Senza questo esempio il modello metteva `tables`, `calcs` e `filters` al primo livello e la chiamata veniva rifiutata perché mancava il parametro `request`. Una sezione dedicata distingue inoltre i calcoli riga per riga dalle aggregazioni del raggruppamento e ricorda che un alias esiste solo dopo lo stadio che lo definisce: `somma`, `media` e `conta` vanno in `group.aggregations`, non in `calcs`.
+Il prompt mostra anche l'oggetto completo degli argomenti, con `request` ed `explanation` al primo livello e la richiesta di report dentro `request`, così il modello colloca le sezioni nella struttura attesa. Una sezione dedicata distingue inoltre i calcoli riga per riga dalle aggregazioni del raggruppamento e ricorda che un alias esiste solo dopo lo stadio che lo definisce: `somma`, `media` e `conta` vanno in `group.aggregations`, non in `calcs`.
 
-Le regole sulle date sono state rafforzate. Se l'utente indica solo un anno, il filtro intervallo usa il primo gennaio e il 31 dicembre di quell'anno. Se indica anno e mese, usa il primo e l'ultimo giorno del mese. Se la data non basta a determinare l'intervallo, il modello non deve inventare gli estremi e deve chiedere all'utente una data di inizio e una data di fine. Queste regole valgono per i filtri: per raggruppare per anno o mese si usano i calcoli dedicati.
+Le regole sulle date sono esplicite. Se l'utente indica solo un anno, il filtro intervallo usa il primo gennaio e il 31 dicembre di quell'anno. Se indica anno e mese, usa il primo e l'ultimo giorno del mese. Se la data non basta a determinare l'intervallo, il modello non deve inventare gli estremi e deve chiedere all'utente una data di inizio e una data di fine. Queste regole valgono per i filtri: per raggruppare per anno o mese si usano i calcoli dedicati.
 
 Il catalogo dell'LLM, la mappa del database e il file delle descrizioni sono tre file distinti ma complementari: il primo parla al modello con nomi logici, il secondo permette al backend di tradurre quei nomi in nomi reali, il terzo fornisce i testi delle descrizioni.
 
@@ -74,6 +76,14 @@ Il catalogo dell'LLM, la mappa del database e il file delle descrizioni sono tre
 10. Se nessun tool produce una risposta, viene restituita comunque una richiesta di chiarimenti anziché un errore.
 
 Il contesto della chiamata di funzione viene letto prima degli await, perché dopo un'attesa potrebbe non essere più disponibile.
+
+## Memoria della conversazione
+
+La memoria della chat non è persistita nel backend né nel database. Il backend è stateless: a ogni chiamata `POST /api/ask` riceve la domanda e un contesto opzionale, lo utilizza per quella richiesta e non conserva nulla per le chiamate successive.
+
+La cronologia è mantenuta dal frontend, che la rimanda nel campo `context` a ogni chiamata. Il backend considera al massimo gli ultimi tre elementi e non allega le righe dei report precedenti. In pratica la memoria copre poche conversazioni: è il frontend a decidere quanto conservarne, mentre il backend impone comunque un limite alla parte utilizzata.
+
+Questa scelta è stata pianificata insieme ai limiti dei servizi gratuiti. La demo è pubblicata su Render con piano gratuito, dove l'istanza può essere sospesa o riavviata: una memoria nel processo del backend sarebbe comunque volatile. Evitare uno store su database o backend riduce costi e complessità ed è coerente con un modello in cui la sessione appartiene al client. Una memoria persistente e multi-sessione richiederebbe un'implementazione dedicata, fuori dal perimetro attuale.
 
 ## Forma delle risposte
 
@@ -101,19 +111,21 @@ Il frontend usa il tipo per decidere come presentare i dati. La richiesta inclus
 | `/api/lookup` | GET | Elenco dei campi di lookup. |
 | `/api/lookup/{tabella}/{campo}` | GET | Ricerca dei valori per un campo. |
 
-Solo la prima passa dal modello. Gli altri endpoint sono operazioni dirette sui servizi. Gli endpoint di test rimossi non fanno più parte del contratto.
+Solo la prima passa dal modello. Gli altri endpoint sono operazioni dirette sui servizi.
 
 ## Configurazione dei modelli
 
 All'avvio vengono configurati due provider di chat: Gemini, principale, e Groq, di riserva. Entrambi vengono avvolti nel middleware per la chiamata di funzioni.
 
+Il provider di riserva è legato alla pubblicazione dimostrativa: la demo utilizza servizi gratuiti, che possono essere temporaneamente non disponibili o soggetti a limiti. Il fallback serve a mantenere l'applicazione utilizzabile in questi casi, non a distribuire il carico o a scegliere il provider migliore per ogni richiesta.
+
 `AskService` riceve il client con fallback, che usa Gemini per ogni chiamata e passa a Groq solo quando il primario è fuori servizio. Attivano il fallback gli errori di connessione HTTP, i timeout, le risposte 5xx o 429 e gli errori interni del provider. Non lo attivano le risposte 4xx, gli errori di validazione della pipeline, gli errori prodotti dai tool, le risposte incomplete o le richieste di chiarimenti: in quei casi risponde Gemini, seguendo le regole già descritte. La cancellazione richiesta dal client non viene mai trasformata in fallback.
 
-Il fallback non copre lo streaming, che allo stato attuale non viene usato. Se il guasto sopraggiunge dopo che un tool ha già risposto, la chiamata riparte dal principio con Groq e il tool può essere eseguito una seconda volta.
+Il fallback non copre lo streaming, che non viene usato. Se il guasto sopraggiunge dopo che un tool ha già risposto, la chiamata riparte dal principio con Groq e il tool può essere eseguito una seconda volta.
 
 L'account Groq configurato ha un limite di circa 8.000 token al minuto: il fallback funziona su richiesta singola, ma chiamate ravvicinate possono ricevere un errore di limite. Non è un difetto del codice, è un limite del piano: va tenuto presente prima di usare Groq come percorso principale.
 
-Alcuni valori presenti in configurazione, come provider (primario e di riserva), URL di base, sforzo di ragionamento e massimo di token, non sono attualmente letti dal codice. In particolare l'URL di base del primario è un endpoint OpenAI-compatible, non utilizzabile dal client nativo: collegarlo produce un errore di route non trovata.
+Alcuni valori presenti in configurazione, come provider (primario e di riserva), URL di base, sforzo di ragionamento e massimo di token, non vengono letti dal codice. In particolare l'URL di base del primario è un endpoint OpenAI-compatible, non utilizzabile dal client nativo: collegarlo produce un errore di route non trovata.
 
 Nel repository le credenziali e la stringa di connessione sono vuote (`appsettings.json`); il progetto ha un `UserSecretsId` e i valori vanno forniti tramite user-secrets o variabili d'ambiente. Non vanno versionati.
 
@@ -149,10 +161,7 @@ La mappa, il grafo e le descrizioni vengono letti dalla cartella di esecuzione d
 
 ## Convenzioni e note
 
-I file della cartella `ToolCalling` usano namespace coerenti con la posizione. Anche il controller delle domande ora dichiara il proprio namespace.
 
-Ogni tool ha il proprio handler in `ToolCalling/Tools/`; `AskService` crea le funzioni, le passa al modello e raccoglie la risposta. Il retry del report vive in `BuildReportHandler`, gli altri handler terminano il ciclo subito.
+Ogni tool ha il proprio handler in `ToolCalling/Tools/`; `AskService` crea le funzioni, le passa al modello e raccoglie la risposta. Il retry del report vive in `BuildReportHandler`, gli altri handler terminano il ciclo subito e costruiscono direttamente la risposta del tool.
 
-Il modello che rappresentava l'esito della costruzione della pipeline è stato rimosso perché non utilizzato: la risposta al tool viene costruita direttamente dal suo handler. Il file di richieste HTTP di esempio contiene ancora un riferimento a un endpoint di prova non pertinente; gli endpoint reali sono quelli elencati nella sezione dedicata.
-
-Il retry osservato riguarda il filtro intervallo: il primo tentativo può produrre un valore scalare invece di un array di due date, il backend segnala l'errore al modello e il secondo tentativo corregge. Le regole nel prompt migliorano il risultato finale ma non eliminano il primo tentativo, perché lo schema generato per il valore non impone il tipo array.
+Il retry riguarda il filtro intervallo: il primo tentativo può produrre un valore scalare invece di un array di due date, il backend segnala l'errore al modello e il secondo tentativo corregge. Le regole nel prompt migliorano il risultato finale ma non eliminano il primo tentativo, perché lo schema generato per il valore non impone il tipo array.

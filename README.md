@@ -1,57 +1,147 @@
 # StatBuilder_be
 
-Backend ASP.NET Core che trasforma domande scritte in italiano in report sui dati Northwind. Il modello non scrive SQL: sceglie tra costruire una richiesta di report, mostrare la panoramica dei dati disponibili, descrivere tabelle o campi, spiegare un report già eseguito oppure dichiarare che la domanda è fuori ambito. Il backend valida la richiesta, genera SQL parametrizzato, esegue la query e restituisce righe già tradotte in etichette leggibili.
+Backend ASP.NET Core di un **costruttore di statistiche con traduttore** per i dati Northwind. L'utente formula una domanda in linguaggio naturale, il modello costruisce una richiesta strutturata e il backend la traduce in una query sicura, la esegue e restituisce un report leggibile.
 
-## Perché è interessante
+## Panoramica
 
-- La frontiera tra linguaggio naturale e database è esplicita: il modello compila una pipeline, non una stringa SQL.
-- Ogni report passa da traduzione, validazione, stadi ordinati e parametri tipizzati.
-- Il client di chat ha un fallback verso un secondo provider, attivo solo per guasti di servizio.
-- I dati letti dal database non tornano al modello, quindi non consumano token e non possono essere riscritti dal LLM.
+### Problema risolto
 
-## Stack
+Costruire manualmente il JSON di una richiesta di report è un'attività complessa: richiede di conoscere il contratto della pipeline, i nomi dei campi, gli operatori disponibili e l'ordine degli stadi. StatBuilder_be affida questa attività a un modello linguistico. L'utente deve solo porre la domanda, senza compilare il payload, e riceve report calcolati in tempo reale su dati sempre aggiornati, letti direttamente dal database al momento della richiesta.
 
-| Area | Tecnologia |
+### Il modello non scrive SQL
+
+Il modello non genera query SQL. Produce un JSON conforme all'oggetto `PipelineRequest`, usando nomi logici fittizi definiti nella mappa dello schema. Il backend traduce quei nomi nei nomi reali del database in modo completamente scollegato dal modello, valida la richiesta e la esegue tramite il servizio principale della pipeline, `PipelineReportingService`.
+
+Il modello non conosce e non può modificare i nomi tecnici del database. Allo stesso modo, la UI non riceve nomi tecnici: le colonne del risultato vengono convertite in etichette leggibili prima della risposta.
+
+I file JSON di mappatura e metadati sono inclusi nel repository a scopo esplicativo, perché il progetto usa il database di esempio pubblico Northwind. In un contesto reale con dati riservati non starebbero nel progetto in chiaro: sarebbero conservati fuori dal repository e caricati da un percorso configurabile.
+
+## Il contratto della pipeline
+
+La richiesta che il modello compila è un oggetto `PipelineRequest`:
+
+```csharp
+public record PipelineRequest(
+    List<TableSelection> Tables,
+    List<CalcSpec>? Calcs = null,
+    List<FilterSpec>? Filters = null,
+    GroupSpec? Group = null,
+    List<CalcSpec>? PostCalcs = null,
+    List<FilterSpec>? PostFilters = null,
+    List<OrderSpec>? OrderBy = null,
+    int Limit = 100);
+```
+
+Tipi ausiliari:
+
+| Tipo | Contenuto |
 |---|---|
-| Runtime | .NET 10, ASP.NET Core |
-| Modello primario | Gemini tramite Google.GenAI |
-| Fallback | Groq tramite client OpenAI-compatible |
-| Astrazione chat | Microsoft.Extensions.AI |
-| Database | PostgreSQL con Npgsql |
-| Documentazione API | OpenAPI in ambiente di sviluppo |
-| Deploy | Render |
+| `TableSelection` | Tabella e campi da leggere, espressi con nomi logici. |
+| `CalcSpec` | Alias, operatore e argomenti di un calcolo riga per riga. |
+| `FilterSpec` | Colonna, operatore e valore di un filtro. |
+| `AggSpec` | Funzione di aggregazione, colonna e alias. |
+| `GroupSpec` | Colonne di raggruppamento e aggregazioni, entrambe facoltative. |
+| `OrderSpec` | Colonna e direzione di ordinamento. |
 
-## Come funziona
+L'ordine degli stadi è vincolato:
 
-| Passo | Azione |
+```text
+join -> calcs -> filters -> group -> postCalcs -> postFilters -> orderBy -> limit
+```
+
+Ogni stadio può referenziare solo colonne e alias prodotti dagli stadi precedenti.
+
+### Nomi logici e traduzione
+
+La pipeline usa tre spazi di nomi distinti, che non vengono mai mescolati:
+
+| Spazio | Esempio | Utilizzato da |
+|---|---|---|
+| Logico | `orders.orderDate` | Modello e frontend |
+| Database | `orders.order_date` | Backend e SQL |
+| Etichetta | `Data ordine` | Interfaccia utente |
+
+Il traduttore in ingresso, `RequestTranslator`, verifica che tabelle, campi, operatori e alias esistano e siano coerenti. Per i campi categorici normalizza anche i valori nella forma canonica del database. La traduzione in uscita, affidata a `ResultTranslator`, applica le etichette leggibili alle colonne del risultato.
+
+### Esempio di richiesta
+
+```json
+{
+  "tables": [
+    {
+      "table": "orders",
+      "fields": ["orderDate", "shipCountry"]
+    }
+  ],
+  "filters": [
+    {
+      "column": "orders.orderDate",
+      "op": "between",
+      "value": ["1997-01-01", "1997-12-31"]
+    }
+  ],
+  "group": {
+    "by": ["orders.shipCountry"],
+    "aggregations": [
+      { "func": "count", "column": "*", "alias": "numero_ordini" }
+    ]
+  },
+  "orderBy": [
+    { "column": "numero_ordini", "dir": "desc" }
+  ],
+  "limit": 100
+}
+```
+
+La pipeline accetta sia il nome tecnico di un'operazione (`between`, `count`, `desc`) sia il corrispondente nome logico (`tra`, `conta`, `decrescente`).
+
+## Flusso di una richiesta
+
+| Fase | Cosa accade |
 |---|---|
-| 1 | L'utente invia una domanda all'endpoint di chat. |
-| 2 | Il servizio costruisce prompt, contesto dei report precedenti e domanda corrente. |
-| 3 | Il modello chiama uno dei cinque tool disponibili. |
-| 4 | Per un report, la pipeline viene tradotta e validata. |
-| 5 | Gli stadi generano CTE PostgreSQL in sequenza. |
-| 6 | La query viene eseguita con parametri, non con testo interpolato. |
-| 7 | Le colonne del risultato diventano etichette leggibili. |
-| 8 | Il ciclo di function calling si ferma: la risposta torna al frontend. |
+| 1. Domanda | Il client invia la domanda a `POST /api/ask`, con l'eventuale contesto dei report precedenti. |
+| 2. Interpretazione | `AskService` costruisce i messaggi con il prompt di sistema, il catalogo dei dati e la domanda corrente. |
+| 3. Scelta del tool | Il modello sceglie una delle funzioni disponibili. Per un report compila `PipelineRequest` e una breve spiegazione. |
+| 4. Traduzione | `RequestTranslator` valida la richiesta e converte i nomi logici nei nomi del database. |
+| 5. Generazione SQL | `PipelineReportingService` costruisce gli stadi come CTE PostgreSQL, con parametri tipizzati. |
+| 6. Esecuzione | La query viene eseguita sul database e le colonne del risultato diventano etichette leggibili. |
+| 7. Risposta | Il report torna al frontend. Le righe lette dal database non vengono inviate al modello. |
 
-## API principali
+Se la pipeline non è valida, l'errore viene restituito al modello per un secondo tentativo. Se il secondo tentativo non basta, l'utente riceve una richiesta di chiarimenti.
+
+## API
 
 | Metodo | Endpoint | Funzione |
 |---|---|---|
-| POST | `/api/ask` | Domanda in linguaggio naturale; può produrre un report, una panoramica, descrizioni, una spiegazione o una risposta fuori ambito. |
+| POST | `/api/ask` | Domanda in linguaggio naturale; può produrre un report, una panoramica, descrizioni, una spiegazione o una risposta di "fuori ambito" se alla domanda non viene trovato tool per la risposta. |
 | POST | `/api/reports/pipeline` | Esegue direttamente una pipeline scritta con nomi logici. |
 | GET | `/api/dataoverview` | Aree di dati ed etichette dei campi per la UI. |
 | POST | `/api/fielddescription` | Descrizioni di tabelle e campi, dati i nomi logici. |
 | GET | `/api/lookup` | Campi di lookup disponibili. |
 | GET | `/api/lookup/{tabella}/{campo}` | Ricerca di valori per un campo categorico. |
 
-Gli endpoint di test `/api/reports/logical` e `/api/reports/translate` sono stati rimossi.
+## Stack
+
+| Area | Tecnologia |
+|---|---|
+| Runtime | .NET 10, ASP.NET Core |
+| Database | PostgreSQL con Npgsql |
+| Modello principale | Gemini tramite Google.GenAI |
+| Modello di riserva | Groq tramite client OpenAI-compatible |
+| Astrazione chat | Microsoft.Extensions.AI |
+| Deploy | Render |
 
 ## Avvio
 
-L'applicazione richiede un PostgreSQL con lo schema Northwind e le chiavi dei due provider configurate. Se una chiave necessaria manca (null), l'avvio si interrompe con un errore esplicito; un valore vuoto non viene bloccato all'avvio. Il comando di avvio locale è `dotnet run --project StatBuilder_be/StatBuilder_be.csproj`. Le origini autorizzate da CORS si leggono da `Cors:AllowedOrigins`; il valore predefinito è `http://localhost:5173`.
+L'applicazione richiede un PostgreSQL con lo schema Northwind e le chiavi dei provider configurate. Se una chiave necessaria manca, l'avvio si interrompe con un errore esplicito.
 
-I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render sono in `docs/05-configurazione-e-deploy.md`.
+Il comando di avvio locale è:
+
+```bash
+dotnet run --project StatBuilder_be/StatBuilder_be.csproj
+```
+
+Le origini autorizzate da CORS si leggono da `Cors:AllowedOrigins`. I dettagli su chiavi, percorsi dei file e pubblicazione sono in `docs/05-configurazione-e-deploy.md`.
 
 ## Documentazione
 
@@ -62,23 +152,19 @@ I dettagli delle chiavi, dei percorsi dei file e della pubblicazione su Render s
 | `docs/03-llm-e-fallback.md` | Prompt, tool, retry e fallback tra provider. |
 | `docs/04-api.md` | Contratti degli endpoint e forma delle risposte. |
 | `docs/05-configurazione-e-deploy.md` | Configurazione, segreti e pubblicazione. |
-| `docs/06-test.md` | Test automatici: cosa coprono, come eseguirli, cosa manca. |
+| `docs/06-test.md` | Test automatici: copertura, esecuzione e limiti. |
 | `docs/07-decisioni-e-limiti.md` | Scelte architetturali e limiti noti. |
 
-## Risultati misurati
+## Miglioramenti futuri
 
-| Misura | Valore |
-|---|---|
-| Catalogo LLM | 17.894 byte |
-| Struttura del catalogo | 14 tabelle, 90 campi, 29 operazioni |
-| Verifica endpoint chat | 200 per panoramica e per report |
-| Test automatici | 100 casi superati |
+- **Calcoli su colonne calcolate**: permettere di applicare nuovi calcoli a colonne già calcolate, con l'eventuale generazione di subquery.
+- **Paginazione**: affiancare al limite massimo attuale un sistema di pagine o di offset per esplorare risultati estesi.
+- **Pivot lato backend**: trasformare righe in colonne direttamente nel backend, senza demandare la trasformazione al frontend.
 
 ## Limiti noti
 
-- Il modello può ancora sbagliare il primo tentativo sui filtri intervallo; il tool di report rimanda l'errore al modello e riprova una volta.
-- Le credenziali e la stringa di connessione sono vuote nel repository; vanno fornite tramite user-secrets o variabili d'ambiente e ruotate periodicamente.
-- L'account Groq configurato ha un limite basso di token al minuto, adatto al fallback ma non a un uso intensivo.
-- La cache dei lookup è in memoria e viene riscaldata all'avvio.
-- Il commento e il messaggio di errore del controller dei lookup citano ancora la forma plurale del percorso, mentre la rotta effettiva è singolare (`/api/lookup`).
-- `descriptions.json` deve restare allineato a mappa e catalogo: un nome logico assente o rinominato produce descrizioni non trovate.
+### Mappe e metadati
+
+I file `northwind_map.json`, `northwind_lookups.json`, `northwind_graph.json`, `northwind_llm.json` e `descriptions.json` sono statici, caricati all'avvio e mantenuti manualmente. Devono restare allineati tra loro: l'aggiunta o la rinomina di una tabella o di un campo richiede l'aggiornamento coordinato di tutti i file coinvolti. Un disallineamento può produrre errori di traduzione, descrizioni mancanti o un catalogo non coerente con lo schema reale.
+
+La presenza di questi file in chiaro nel repository è legata al carattere dimostrativo del progetto e all'uso del database pubblico Northwind. In produzione, con dati riservati, i file andrebbero esclusi dal repository e caricati da una posizione configurabile.

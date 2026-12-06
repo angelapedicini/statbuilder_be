@@ -67,7 +67,7 @@ Get su `/api/lookup` elenca i campi categorici con la relativa modalità di gest
 
 Get su `/api/lookup/{tabella}/{campo}` cerca valori per un campo, con i parametri opzionali `q` (testo da cercare) e `limit` (predefinito 20, massimo 100). I parametri nel percorso usano nomi logici. Se la coppia non è un campo di lookup, la risposta è di tipo non trovato con un messaggio che rimanda all'elenco.
 
-Il percorso corretto è singolare: `/api/lookup`. Il commento e il messaggio di errore del controller citano ancora la forma plurale (`/api/lookups`), ma non corrispondono alla rotta effettiva.
+Il percorso è singolare: `/api/lookup`.
 
 ## Errori
 
@@ -85,13 +85,6 @@ Il percorso corretto è singolare: `/api/lookup`. Il commento e il messaggio di 
 | Richiesta annullata dal client | nessuna | Solo log informativo. |
 
 La mappatura completa è descritta in `03-llm-e-fallback.md`. Il formato `{ success: false, error: ... }` è prodotto dal middleware; gli errori di model binding e la lista vuota di `/api/fielddescription` possono avere una forma diversa (ProblemDetails o stringa JSON).
-
-## Endpoint rimossi
-
-| Endpoint | Motivo |
-|---|---|
-| `/api/reports/logical` | Traduceva due volte la richiesta e restituiva 400. |
-| `/api/reports/translate` | Serviva solo a ispezionare la traduzione senza eseguire la query. |
 
 ## Verifica
 

@@ -14,13 +14,13 @@ namespace StatBuilder_be.Controllers
     public class LookupController : ControllerBase
     {
         private readonly SchemaMap _map;
-        private readonly LookupService _lookups;
+        private readonly LookupService _lookup;
 
         /// <summary>Crea il controller con la mappa dello schema e il service che cerca i valori.</summary>
-        public LookupController(SchemaMap map, LookupService lookups)
+        public LookupController(SchemaMap map, LookupService lookup)
         {
             _map = map;
-            _lookups = lookups;
+            _lookup = lookup;
         }
 
         /// <summary>Elenco dei campi lookuppabili (nomi logici): utile anche per il prompt dell'LLM.</summary>
@@ -61,7 +61,7 @@ namespace StatBuilder_be.Controllers
             if (
                 !_map.Tables.TryGetValue(table, out var t)
                 || !t.Columns.TryGetValue(field, out var c)
-                || _lookups.GetMode(t.DbName, c.DbName) is not { } mode
+                || _lookup.GetMode(t.DbName, c.DbName) is not { } mode
             )
             {
                 return NotFound(
@@ -73,7 +73,7 @@ namespace StatBuilder_be.Controllers
                 );
             }
 
-            var values = await _lookups.SearchAsync(t.DbName, c.DbName, q, limit);
+            var values = await _lookup.SearchAsync(t.DbName, c.DbName, q, limit);
             return Ok(
                 new
                 {

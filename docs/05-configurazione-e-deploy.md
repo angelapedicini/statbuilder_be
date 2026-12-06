@@ -67,13 +67,12 @@ All'avvio viene anche eseguito il riscaldamento della cache dei lookup a bassa c
 
 Il progetto di test `StatBuilder_be.Tests` è nella solution, quindi un comando di publish generico senza percorso potrebbe non sapere quale progetto scegliere. Per questo il build command deve indicare il progetto dell'applicazione. I file sorgente dei test restano nel repository, ma le loro assembly non finiscono nella publish se il progetto web non le referenzia. Il `Dockerfile` pubblica solo `StatBuilder_be/StatBuilder_be.csproj` e `.dockerignore` esclude `**/StatBuilder_be.Tests` dal contesto di build.
 
-Se si vuole che i test blocchino il deploy, si può eseguire la suite prima della publish nello stesso comando di build. In alternativa, e questa è la scelta consigliata, i test girano in una GitHub Action e Render esegue solo la pubblicazione.
+Nel repository non è configurato un controllo automatico che blocchi il deploy quando i test falliscono: il `Dockerfile` pubblica solo il progetto web e non esegue `dotnet test`, e non è presente una GitHub Action. Per ottenere questo comportamento si può eseguire la suite prima della publish nello stesso comando di build. In alternativa, i test possono essere eseguiti in una GitHub Action e Render può essere configurato per pubblicare solo dopo l'esito positivo dei controlli.
 
 ## Rischi operativi
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
-| Credenziali in chiaro o in un repository pubblico | Esposizione delle chiavi. | Fornirle tramite user-secrets o variabili d'ambiente; ruotarle periodicamente. |
 | Piano Groq con limite basso di token | Errore di limite su richieste ravvicinate in fallback. | Tenere Groq come riserva, non come percorso principale. |
 | Database non raggiungibile | Report non disponibili. | Verificare la stringa di connessione e la rete della piattaforma. |
 | File JSON mancanti nell'output | Avvio interrotto. | Verificare che la publish includa i quattro file di metadati. |
